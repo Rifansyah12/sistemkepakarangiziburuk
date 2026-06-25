@@ -1,135 +1,105 @@
-<?php include_once('header.php');
-require_once "../config/config.php";
-
-
+<?php
+require_once '../config/config.php';
 
 if (isset($_GET['tambah'])) {
-    $namapasien = $_GET['pasien'];
-    $jk = $_GET['jk'];
-    $penyakit = $_GET['penyakit'];
+    $namapasien = mysqli_real_escape_string($con, $_GET['pasien'] ?? '');
+    $jk         = mysqli_real_escape_string($con, $_GET['jk'] ?? '');
+    $penyakit   = mysqli_real_escape_string($con, $_GET['penyakit'] ?? '');
+    $id_sesi    = mysqli_real_escape_string($con, session_id());
 
-    $sql = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit Order by nilai_akhir desc LIMIT 1");
-    $row = mysqli_fetch_array($sql);
+    $sql = mysqli_query($con, "SELECT * FROM nilai_akhir INNER JOIN penyakit p ON nilai_akhir.id_penyakit=p.id_penyakit WHERE nilai_akhir.id_sesi='$id_sesi' ORDER BY nilai_akhir DESC LIMIT 1");
+    $row = mysqli_fetch_assoc($sql);
+    $id  = (int)($row['id_penyakit'] ?? 0);
 
-    $id = $row['id_penyakit'];
-
-    $save = mysqli_query($con, "INSERT INTO hasil VALUES ('', '$id', '$namapasien', '$jk', '$penyakit' )") or die(mysqli_error($con));
-
-    echo "<script type='text/javascript'>
-    setTimeout(function () { 
-        swal({ 
-            title: 'Suksess', 
-            text: 'Data Berhasil Disimpan $namapasien', 
-            type: 'success',
-             timer: 3000,
-              showConfirmButton: false });
-    },10);  
-    window.setTimeout(function(){ 
-      window.location.replace('index.php');
-    } ,3000); 
-    </script>";
+    mysqli_query($con, "INSERT INTO hasil VALUES (NULL, '$id', '$namapasien', '$jk', '$penyakit')") or die(mysqli_error($con));
+    echo "<script>setTimeout(function(){ swal({title:'Berhasil',text:'Hasil diagnosa berhasil disimpan',type:'success',timer:2000,showConfirmButton:false}); },10);
+    setTimeout(function(){ window.location.replace('index.php'); },2000);</script>";
 }
 
+$pageTitle = 'Hasil Diagnosa';
+ob_start();
 ?>
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header text-center">
-            <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                <h1>Halaman Hasil</h1><br>
-            </div>
-
-
+<section class="section">
+    <div class="section-header">
+        <h1>Hasil Diagnosa</h1>
+        <div class="section-header-right">
+            <a href="cetak.php" class="btn btn-success" target="_blank">
+                <i class="fas fa-print mr-1"></i> Cetak Laporan
+            </a>
         </div>
+    </div>
+    <div class="section-body">
         <div class="row">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-
-
-                        <div class="card-header-action mt-3">
-
-                            <a href="cetak.php" class="btn btn-primary btn-lg">Cetak</a>
-
-                        </div>
+                        <h4><i class="fas fa-notes-medical mr-2 text-primary"></i>Riwayat Hasil Diagnosa</h4>
                     </div>
-
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-striped mb-0 admin" id="admin">
-                                <thead>
+                            <table class="table table-striped table-hover" id="tblHasil">
+                                <thead class="thead-light">
                                     <tr>
-                                        <th>No</th>
-                                        <th> Nama Pasien</th>
-                                        <th> Jenis Kelamin</th>
-                                        <th> Hasil Diagnosa</th>
-                                        <th>Action</th>
+                                        <th width="50">No</th>
+                                        <th>Nama Pasien</th>
+                                        <th>Jenis Kelamin</th>
+                                        <th>Hasil Diagnosa</th>
+                                        <th width="80">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php
-                                    $SqlQuery = mysqli_query($con, "SELECT * From hasil");
                                     $no = 1;
-                                    if (mysqli_num_rows($SqlQuery) > 0) {
-                                        while ($row = mysqli_fetch_array($SqlQuery)) {
+                                    $q = mysqli_query($con, "SELECT * FROM hasil ORDER BY id_hasil DESC");
+                                    while ($row = mysqli_fetch_assoc($q)):
                                     ?>
-                                            <tr>
-                                                <td><?= $no++ ?></td>
-                                                <td><?= $row['namapasien'] ?></td>
-                                                <td><?= $row['jeniskelamin'] ?></td>
-                                                <td><?= $row['hasildiagnosa'] ?></td>
-                                                <td>
-
-                                                    <a href="delete.php?id=<?= $row['id_hasil'] ?>" class="btn btn-danger btn-xs delete-data" title="hapus"><i class="fas fa-trash"></i></a>
-                                                </td>
-
-                                            </tr>
-                                    <?php
-                                        }
-                                    } else {
-                                        echo "<tr><td colspan=\"4\" align=\"center\">data tidak ada</td></tr>";
-                                    }
-                                    ?>
+                                    <tr>
+                                        <td><?= $no++ ?></td>
+                                        <td><?= htmlspecialchars($row['namapasien'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <?php if ($row['jeniskelamin'] === 'Laki-Laki'): ?>
+                                                <span class="badge badge-info"><i class="fas fa-mars mr-1"></i>Laki-Laki</span>
+                                            <?php else: ?>
+                                                <span class="badge badge-danger"><i class="fas fa-venus mr-1"></i>Perempuan</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-warning p-2">
+                                                <?= htmlspecialchars($row['hasildiagnosa'], ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="delete.php?id=<?= (int)$row['id_hasil'] ?>" class="btn btn-sm btn-danger btn-hapus" title="Hapus">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endwhile; ?>
                                 </tbody>
                             </table>
                         </div>
-
-
-    </section>
-</div>
-
-
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </section>
-</div>
-<script>
-    $(document).ready(function() {
-        $('.admin').DataTable();
-    });
-</script>
-<script>
-    // swall
-    $('.delete-data').on('click', function(e) {
-        e.preventDefault();
-        var getLink = $(this).attr('href');
 
-        Swal.fire({
-            title: 'Apa Anda Yakin?',
-            text: "Data akan dihapus permanen",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Hapus'
-        }).then((result) => {
-            if (result.value) {
-                window.location.href = getLink;
-            }
-        })
-    });
-</script>
-</body>
-
-</html>
-
-
-<?php include_once('footer.php');
+<?php
+$content = ob_get_clean();
+$scripts = '<script>
+$(document).ready(function() { $(\'#tblHasil\').DataTable({ order: [[0, \'desc\']] }); });
+$(\'.btn-hapus\').on(\'click\', function(e) {
+    e.preventDefault();
+    var href = $(this).attr(\'href\');
+    Swal.fire({
+        title: \'Hapus Data?\', text: \'Data hasil diagnosa akan dihapus permanen.\',
+        icon: \'warning\', showCancelButton: true,
+        confirmButtonColor: \'#e74c3c\', cancelButtonColor: \'#6c757d\',
+        confirmButtonText: \'Ya, Hapus!\', cancelButtonText: \'Batal\'
+    }).then(r => { if (r.value) window.location.href = href; });
+});
+</script>';
+include '../layouts/admin.php';
+?>

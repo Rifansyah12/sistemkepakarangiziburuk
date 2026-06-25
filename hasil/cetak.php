@@ -22,9 +22,9 @@ require_once "../config/config.php";
             ?>
                     <tr>
                         <td><?= $no++ ?></td>
-                        <td><?= $row['namapasien'] ?></td>
-                        <td><?= $row['jeniskelamin'] ?></td>
-                        <td><?= $row['hasildiagnosa'] ?></td>
+                        <td><?= htmlspecialchars($row['namapasien'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($row['jeniskelamin'], ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= htmlspecialchars($row['hasildiagnosa'], ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
             <?php
                 }

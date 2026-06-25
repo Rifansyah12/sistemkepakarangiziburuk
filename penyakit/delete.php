@@ -1,51 +1,20 @@
 <?php
 require_once "../config/config.php";
+if (!isset($_SESSION['username'])) {
+    header('Location: ' . base_url('auth/login.php'));
+    exit;
+}
+$id = (int)($_GET['id'] ?? 0);
+if ($id > 0) {
+    mysqli_query($con, "DELETE FROM penyakit WHERE id_penyakit = $id");
+}
+echo "<script>
+setTimeout(function(){
+    swal({title:'Berhasil',text:'Data berhasil dihapus',type:'success',timer:1200,showConfirmButton:false});
+},10);
+setTimeout(function(){ window.location.replace('index.php'); },1200);
+</script>";
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- General CSS Files -->
-
-
-    <link href="../asset/dist/sweetalert.css" rel="stylesheet" type="text/css">
-
-    <link rel="stylesheet" href="<?= base_url() ?>/asset/node_modules/bootstrap/dist/css/bootstrap.min.css">
-
-    <title></title>
-</head>
-
-<body>
-    <?php
-    require_once "../config/config.php";
-    $id = @$_GET['id'];
-    $del1 = mysqli_query($con, "DELETE FROM penyakit WHERE id_penyakit='$id'");
-
-
-    echo "<script type='text/javascript'>
-    setTimeout(function () { 
-        swal({ 
-            title: 'BERHASIL', 
-            text:  'HAPUS DATA BERHASIL',
-            type: 'success',
-            timer: 1000,
-            ConfirmButton: 'OK',
-            showConfirmButton: true});
-    },10);  
-    window.setTimeout(function(){ 
-      window.location.replace('index.php');
-    } ,1000); 
-    </script>";
-
-    ?>
-
-
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@9.15.2/dist/sweetalert2.all.min.js"></script>
-    <script src="../asset/dist/sweetalert.min.js"></script>
-</body>
-
-</html>
+<!DOCTYPE html><html><head>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@9.15.2/dist/sweetalert2.all.min.js"></script>
+</head><body></body></html>

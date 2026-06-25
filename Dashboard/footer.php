@@ -1,10 +1,12 @@
 <footer class="main-footer">
     <div class="footer-left">
-        Copyright @<?php echo date('Y'); ?> <div class="bullet"></div> Developed By <a href="">Human</a>
+        Copyright &copy; <?php echo date("Y"); ?> &mdash; Sistem Pakar Gizi Anak
     </div>
     <div class="footer-right">
-        2.3.0
+        Naive Bayes
     </div>
 </footer>
-
+</div><!-- /main-wrapper -->
+</div><!-- /app -->
+</body>
 </html>

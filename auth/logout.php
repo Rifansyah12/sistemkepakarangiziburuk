@@ -1,4 +1,10 @@
 <?php
 require_once "../config/config.php";
-unset($_SESSION['username']);
-echo "<script>window.location='" . base_url('auth/login.php') . "';</script>";
+$_SESSION = [];
+if (ini_get("session.use_cookies")) {
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+}
+session_destroy();
+header('Location: ' . base_url('auth/login.php'));
+exit;

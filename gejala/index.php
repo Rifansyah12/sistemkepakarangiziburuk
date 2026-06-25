@@ -1,184 +1,128 @@
-<?php include_once('header.php');
-require_once "../config/config.php";
+<?php
+require_once '../config/config.php';
+
+if (isset($_POST['submit'])) {
+    $id_penyakit = (int)$_POST['namapenyakit'];
+    $gejala = mysqli_real_escape_string($con, $_POST['gejala']);
+    $id_admin = (int)$_SESSION['id_admin'];
+    mysqli_query($con, "INSERT INTO gejala VALUES (NULL, '$id_admin', '$id_penyakit', '$gejala')") or die(mysqli_error($con));
+    echo "<script>setTimeout(function(){ swal({title:'Berhasil',text:'Data gejala berhasil disimpan',type:'success',timer:2000,showConfirmButton:false}); },10);
+    setTimeout(function(){ window.location.replace('index.php'); },2000);</script>";
+}
+
+$pageTitle = 'Data Gejala';
+ob_start();
 ?>
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header text-center">
-            <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                <h1>Halaman Gejala</h1><br>
-            </div>
-
-
+<section class="section">
+    <div class="section-header">
+        <h1>Data Gejala</h1>
+        <div class="section-header-right">
+            <button class="btn btn-primary" data-toggle="modal" data-target="#modalTambah">
+                <i class="fas fa-plus mr-1"></i> Tambah Gejala
+            </button>
         </div>
+    </div>
+    <div class="section-body">
         <div class="row">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-                        <h4> </h4>
-
-
-                        <div class="card-header-action mt-3">
-
-                            <button class="btn btn-primary" data-toggle="modal" data-target="#exampleModal">Tambah Gejala</button>
-
-                        </div>
+                        <h4><i class="fas fa-clipboard-list mr-2 text-primary"></i>Daftar Gejala Klinis</h4>
                     </div>
-
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-striped mb-0 admin" id="admin">
-                                <thead>
+                            <table class="table table-striped table-hover" id="tblGejala">
+                                <thead class="thead-light">
                                     <tr>
-                                        <th>No</th>
-                                        <th> Jenis Penyakit</th>
-                                        <th> Nama Gejala</th>
-                                        <th>Action</th>
+                                        <th width="50">No</th>
+                                        <th>Jenis Penyakit</th>
+                                        <th>Nama Gejala</th>
+                                        <th width="120">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php
-                                    $SqlQuery = mysqli_query($con, "SELECT * From gejala inner join penyakit as p ON gejala.id_penyakit=p.id_penyakit where p.id_penyakit");
                                     $no = 1;
-                                    if (mysqli_num_rows($SqlQuery) > 0) {
-                                        while ($row = mysqli_fetch_array($SqlQuery)) {
+                                    $q = mysqli_query($con, "SELECT g.*, p.nama_penyakit FROM gejala g INNER JOIN penyakit p ON g.id_penyakit=p.id_penyakit ORDER BY p.id_penyakit, g.id_gejala");
+                                    while ($row = mysqli_fetch_assoc($q)):
                                     ?>
-                                            <tr>
-                                                <td><?= $no++ ?></td>
-                                                <td><?= $row['nama_penyakit'] ?></td>
-                                                <td><?= $row['nama_gejala'] ?></td>
-
-                                                <td>
-                                                    <a href="edit.php?id=<?= $row['id_gejala'] ?>" class="btn btn-primary btn-action mr-1" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-
-                                                    <a href="delete.php?id=<?= $row['id_gejala'] ?>" class="btn btn-danger btn-xs delete-data" title="hapus"><i class="fas fa-trash"></i></a>
-                                                </td>
-
-                                            </tr>
-                                    <?php
-                                        }
-                                    } else {
-                                        echo "<tr><td colspan=\"4\" align=\"center\">data tidak ada</td></tr>";
-                                    }
-                                    ?>
+                                    <tr>
+                                        <td><?= $no++ ?></td>
+                                        <td>
+                                            <span class="badge badge-danger"><?= htmlspecialchars($row['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        </td>
+                                        <td><?= htmlspecialchars($row['nama_gejala'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <a href="edit.php?id=<?= (int)$row['id_gejala'] ?>" class="btn btn-sm btn-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="delete.php?id=<?= (int)$row['id_gejala'] ?>" class="btn btn-sm btn-danger btn-hapus" title="Hapus">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endwhile; ?>
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-
-    </section>
-</div>
-<!-- MODAL -->
-
-<div class="modal fade" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+<!-- Modal Tambah -->
+<div class="modal fade" id="modalTambah" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Tambah Data Gejala</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-plus-circle mr-2"></i>Tambah Data Gejala</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
             </div>
-            <div class="modal-body">
-                <form action="" method="POST">
+            <form method="POST">
+                <div class="modal-body">
                     <div class="form-group">
-                        <div class="section-title mt-0">Pilih Penyakit</div>
-                        <div class="input-group mb-2">
-                            <select class="custom-select" name="namapenyakit" required>
-                                <option disabled selected> Nama Penyakit</option>
-                                <?php
-
-                                $sql2 = mysqli_query($con, "SELECT * FROM penyakit ");
-                                while ($row2 = mysqli_fetch_array($sql2)) {
-                                ?>
-                                    <option value="<?= $row2['id_penyakit'] ?>"><?= $row2['nama_penyakit'] ?></option>
-                                <?php
-
-                                }
-
-                                ?>
-
-                            </select>
-                        </div>
+                        <label>Jenis Penyakit</label>
+                        <select class="form-control" name="namapenyakit" required>
+                            <option value="" disabled selected>Pilih jenis penyakit</option>
+                            <?php
+                            $q2 = mysqli_query($con, "SELECT * FROM penyakit ORDER BY id_penyakit");
+                            while ($r2 = mysqli_fetch_assoc($q2)):
+                            ?>
+                            <option value="<?= (int)$r2['id_penyakit'] ?>"><?= htmlspecialchars($r2['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?></option>
+                            <?php endwhile; ?>
+                        </select>
                     </div>
-
                     <div class="form-group">
-                        <div class="section-title mt-0">Gejala</div>
-                        <div class="input-group mb-2">
-                            <input type="text" class="form-control" name="gejala" required>
-                        </div>
+                        <label>Nama Gejala</label>
+                        <input type="text" class="form-control" name="gejala" required placeholder="Masukkan nama gejala klinis">
                     </div>
-
-                    <div class="modal-footer">
-                        <button class="btn btn-primary mr-1" type="submit" name="submit">Simpan</button>
-
-                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
-
-                    </div>
-            </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" name="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Simpan</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                </div>
             </form>
         </div>
     </div>
 </div>
-</div>
 
 <?php
-if (isset($_POST['submit'])) {
-    $namapenyakit = $_POST['namapenyakit'];
-    $gejala = $_POST['gejala'];
-    $id_admin = $_SESSION['id_admin'];
-
-
-    $save = mysqli_query($con, "INSERT INTO gejala VALUES ('', '$id_admin',  '$namapenyakit', '$gejala' )") or die(mysqli_error($con));
-
-    echo "<script type='text/javascript'>
-    setTimeout(function () { 
-        swal({ 
-            title: 'Suksess', 
-            text: 'Data Berhasil Disimpan', 
-            type: 'success',
-             timer: 3000,
-              showConfirmButton: false });
-    },10);  
-    window.setTimeout(function(){ 
-      window.location.replace('index.php');
-    } ,3000); 
-    </script>";
-}
+$content = ob_get_clean();
+$scripts = '<script>
+$(document).ready(function() { $(\'#tblGejala\').DataTable(); });
+$(\'.btn-hapus\').on(\'click\', function(e) {
+    e.preventDefault();
+    var href = $(this).attr(\'href\');
+    Swal.fire({
+        title: \'Hapus Gejala?\', text: \'Data akan dihapus permanen.\',
+        icon: \'warning\', showCancelButton: true,
+        confirmButtonColor: \'#e74c3c\', cancelButtonColor: \'#6c757d\',
+        confirmButtonText: \'Ya, Hapus!\', cancelButtonText: \'Batal\'
+    }).then(r => { if (r.value) window.location.href = href; });
+});
+</script>';
+include '../layouts/admin.php';
 ?>
-
-
-</section>
-</div>
-<script>
-    $(document).ready(function() {
-        $('.admin').DataTable();
-    });
-</script>
-<script>
-    // swall
-    $('.delete-data').on('click', function(e) {
-        e.preventDefault();
-        var getLink = $(this).attr('href');
-
-        Swal.fire({
-            title: 'Apa Anda Yakin?',
-            text: "Data akan dihapus permanen",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Hapus'
-        }).then((result) => {
-            if (result.value) {
-                window.location.href = getLink;
-            }
-        })
-    });
-</script>
-</body>
-
-</html>
-
-
-<?php include_once('footer.php');

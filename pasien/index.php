@@ -1,216 +1,160 @@
-<?php include_once('header.php');
-require_once "../config/config.php";
+<?php
+require_once '../config/config.php';
+
+if (isset($_POST['submit'])) {
+    $namapasien = mysqli_real_escape_string($con, $_POST['namapasien']);
+    $idadmin    = (int)$_SESSION['id_admin'];
+    $usia       = mysqli_real_escape_string($con, $_POST['usia']);
+    $jk         = mysqli_real_escape_string($con, $_POST['jk']);
+    $password   = password_hash($_POST['password'], PASSWORD_BCRYPT);
+    $username   = mysqli_real_escape_string($con, $_POST['username']);
+
+    $cek = mysqli_num_rows(mysqli_query($con, "SELECT * FROM pasien WHERE usernameuser='$username'"));
+    if ($cek > 0) {
+        echo "<script>setTimeout(function(){ swal({title:'Gagal',text:'Username sudah digunakan',type:'warning',timer:3000,showConfirmButton:false}); },10);
+        setTimeout(function(){ window.location.replace('index.php'); },3000);</script>";
+    } else {
+        mysqli_query($con, "INSERT INTO pasien VALUES (NULL, '$idadmin', '$namapasien', '$username', '$jk', '$usia tahun', '$password')") or die(mysqli_error($con));
+        echo "<script>setTimeout(function(){ swal({title:'Berhasil',text:'Data pasien berhasil disimpan',type:'success',timer:2000,showConfirmButton:false}); },10);
+        setTimeout(function(){ window.location.replace('index.php'); },2000);</script>";
+    }
+}
+
+$pageTitle = 'Data Pasien';
+ob_start();
 ?>
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header text-center">
-            <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                <h1>Halaman Pasien</h1><br>
-            </div>
-
-
+<section class="section">
+    <div class="section-header">
+        <h1>Data Pasien</h1>
+        <div class="section-header-right">
+            <button class="btn btn-primary" data-toggle="modal" data-target="#modalTambah">
+                <i class="fas fa-plus mr-1"></i> Tambah Pasien
+            </button>
         </div>
+    </div>
+    <div class="section-body">
         <div class="row">
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-                        <h4> </h4>
-
-
-                        <div class="card-header-action mt-3">
-
-                            <button class="btn btn-primary" data-toggle="modal" data-target="#exampleModal">Tambah Pasien</button>
-
-                        </div>
+                        <h4><i class="fas fa-users mr-2 text-primary"></i>Daftar Pasien</h4>
                     </div>
-
                     <div class="card-body">
                         <div class="table-responsive">
-                            <table class="table table-striped mb-0 admin" id="admin">
-                                <thead>
+                            <table class="table table-striped table-hover" id="tblPasien">
+                                <thead class="thead-light">
                                     <tr>
-                                        <th>No</th>
-                                        <th> Nama Pasien</th>
-                                        <th> Username</th>
-                                        <th> Jenis Kelamin</th>
-                                        <th> Usia</th>
-                                        <th>Action</th>
+                                        <th width="50">No</th>
+                                        <th>Nama Pasien</th>
+                                        <th>Username</th>
+                                        <th>Jenis Kelamin</th>
+                                        <th>Usia</th>
+                                        <th width="120">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php
-                                    $SqlQuery = mysqli_query($con, "SELECT * From pasien");
                                     $no = 1;
-                                    if (mysqli_num_rows($SqlQuery) > 0) {
-                                        while ($row = mysqli_fetch_array($SqlQuery)) {
+                                    $q = mysqli_query($con, "SELECT * FROM pasien ORDER BY id_pasien DESC");
+                                    while ($row = mysqli_fetch_assoc($q)):
                                     ?>
-                                            <tr>
-                                                <td><?= $no++ ?></td>
-                                                <td><?= $row['nama_pasien'] ?></td>
-                                                <td><?= $row['usernameuser'] ?></td>
-                                                <td><?= $row['jk'] ?></td>
-                                                <td><?= $row['usia'] ?></td>
-                                                <td>
-                                                    <a href="edit.php?id=<?= $row['id_pasien'] ?>" class="btn btn-primary btn-action mr-1" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-
-                                                    <a href="delete.php?id=<?= $row['id_pasien'] ?>" class="btn btn-danger btn-xs delete-data" title="hapus"><i class="fas fa-trash"></i></a>
-                                                </td>
-
-                                            </tr>
-                                    <?php
-                                        }
-                                    } else {
-                                        echo "<tr><td colspan=\"4\" align=\"center\">data tidak ada</td></tr>";
-                                    }
-                                    ?>
+                                    <tr>
+                                        <td><?= $no++ ?></td>
+                                        <td><?= htmlspecialchars($row['nama_pasien'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars($row['usernameuser'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <?php if ($row['jk'] === 'Laki-Laki'): ?>
+                                                <span class="badge badge-info"><i class="fas fa-mars mr-1"></i>Laki-Laki</span>
+                                            <?php else: ?>
+                                                <span class="badge badge-danger"><i class="fas fa-venus mr-1"></i>Perempuan</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?= htmlspecialchars($row['usia'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td>
+                                            <a href="edit.php?id=<?= (int)$row['id_pasien'] ?>" class="btn btn-sm btn-warning" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="delete.php?id=<?= (int)$row['id_pasien'] ?>" class="btn btn-sm btn-danger btn-hapus" title="Hapus">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <?php endwhile; ?>
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-
-    </section>
-</div>
-<!-- MODAL -->
-
-<div class="modal fade" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+<!-- Modal Tambah -->
+<div class="modal fade" id="modalTambah" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Tambah Data Pasien</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-user-plus mr-2"></i>Tambah Data Pasien</h5>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
             </div>
-            <div class="modal-body">
-                <form action="" method="POST">
-
+            <form method="POST">
+                <div class="modal-body">
                     <div class="form-group">
-                        <div class="section-title mt-0">Nama Pasien</div>
-                        <div class="input-group mb-2">
-                            <input type="text" class="form-control" name="namapasien" required>
-                        </div>
+                        <label>Nama Pasien</label>
+                        <input type="text" class="form-control" name="namapasien" required placeholder="Masukkan nama pasien">
                     </div>
                     <div class="form-group">
-                        <div class="section-title mt-0">Jenis Kelamin</div>
-                        <div class="input-group mb-2">
-                            <select class="custom-select" name="jk" required>
-                                <option disabled selected> Pilih</option>
-
-                                <option value="Laki-Laki">Laki-Laki</option>
-                                <option value="Perempuan">Perempuan</option>
-
-                            </select>
-                        </div>
+                        <label>Jenis Kelamin</label>
+                        <select class="form-control" name="jk" required>
+                            <option value="" disabled selected>Pilih jenis kelamin</option>
+                            <option value="Laki-Laki">Laki-Laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
                     </div>
                     <div class="form-group">
-                        <div class="section-title mt-0">Usia</div>
-                        <div class="input-group mb-2">
-                            <input type="number" class="form-control" name="usia" required>
-                        </div>
+                        <label>Usia (tahun)</label>
+                        <input type="number" class="form-control" name="usia" required min="0" max="18" placeholder="Usia dalam tahun">
                     </div>
                     <div class="form-group">
-                        <div class="section-title mt-0">Username</div>
-                        <div class="input-group mb-2">
-                            <input type="text" class="form-control" name="username" required>
-                        </div>
+                        <label>Username</label>
+                        <input type="text" class="form-control" name="username" required placeholder="Username untuk login">
                     </div>
                     <div class="form-group">
-                        <div class="section-title mt-0">Password User</div>
-                        <div class="input-group mb-2">
-                            <input type="password" class="form-control" name="password" required>
-                        </div>
+                        <label>Password</label>
+                        <input type="password" class="form-control" name="password" required placeholder="Password untuk login">
                     </div>
-                    <div class="modal-footer">
-                        <button class="btn btn-primary mr-1" type="submit" name="submit">Simpan</button>
-
-                        <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
-
-                    </div>
-            </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" name="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Simpan</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                </div>
             </form>
         </div>
     </div>
 </div>
-</div>
 
 <?php
-if (isset($_POST['submit'])) {
-    $namapasien = $_POST['namapasien'];
-    $idadmin =  $_SESSION['id_admin'];
-    $usia = $_POST['usia'];
-    $jk = $_POST['jk'];
-    $password = $_POST['password'];
-    $username = $_POST['username'];
-    $sql = mysqli_query($con, "SELECT * FROM pasien where nama_pasien ='$namapasien'");
-    $row = mysqli_num_rows($sql);
-    if ($row > 0) {
-
-        echo "<script type='text/javascript'>
-                                setTimeout(function () { 
-                                    swal({ 
-                                        title: 'Maaf', 
-                                        text: 'Data  Pasien sudah ada', 
-                                        type: 'warning',
-                                         timer: 5000,
-                                          showConfirmButton: false });
-                                },10);  
-                                window.setTimeout(function(){ 
-                                  window.location.replace('index.php');
-                                } ,3000); 
-                                </script>";
-    } else {
-        $save = mysqli_query($con, "INSERT INTO pasien VALUES ('', '$idadmin', '$namapasien', '$username', '$jk', '$usia tahun' ,  '$password' )") or die(mysqli_error($con));
-
-        echo "<script type='text/javascript'>
-    setTimeout(function () { 
-        swal({ 
-            title: 'Suksess', 
-            text: 'Data Berhasil Disimpan $namapasien', 
-            type: 'success',
-             timer: 3000,
-              showConfirmButton: false });
-    },10);  
-    window.setTimeout(function(){ 
-      window.location.replace('index.php');
-    } ,3000); 
-    </script>";
-    }
-}
+$content = ob_get_clean();
+$scripts = '<script>
+$(document).ready(function() {
+    $(\'#tblPasien\').DataTable({ language: { url: \'\' } });
+});
+$(\'.btn-hapus\').on(\'click\', function(e) {
+    e.preventDefault();
+    var href = $(this).attr(\'href\');
+    Swal.fire({
+        title: \'Hapus Pasien?\',
+        text: \'Data yang dihapus tidak dapat dikembalikan.\',
+        icon: \'warning\',
+        showCancelButton: true,
+        confirmButtonColor: \'#e74c3c\',
+        cancelButtonColor: \'#6c757d\',
+        confirmButtonText: \'Ya, Hapus!\',
+        cancelButtonText: \'Batal\'
+    }).then(r => { if (r.value) window.location.href = href; });
+});
+</script>';
+include '../layouts/admin.php';
 ?>
-
-
-</section>
-</div>
-<script>
-    $(document).ready(function() {
-        $('.admin').DataTable();
-    });
-</script>
-<script>
-    // swall
-    $('.delete-data').on('click', function(e) {
-        e.preventDefault();
-        var getLink = $(this).attr('href');
-
-        Swal.fire({
-            title: 'Apa Anda Yakin?',
-            text: "Data akan dihapus permanen",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Hapus'
-        }).then((result) => {
-            if (result.value) {
-                window.location.href = getLink;
-            }
-        })
-    });
-</script>
-</body>
-
-</html>
-
-
-<?php include_once('footer.php');

@@ -1,359 +1,192 @@
-<?php include_once('header.php');
-require_once "../config/config.php";
+<?php
+require_once '../config/config.php';
 
-if (isset($_POST['submit'])) {
-
-    $del1 = mysqli_query($con, "DELETE FROM nilai");
-    $del2 = mysqli_query($con, "DELETE FROM nilai_akhir");
-    $n = 1;
-    // rumus penyakit
-    $Sqlpenyakit = mysqli_query($con, "select * from penyakit");
-    $rowpenyakit = mysqli_num_rows($Sqlpenyakit);
-
-    // jumlah penyakit
-    $p = 1 / $rowpenyakit;
-    $hasilp = round($p, 6);
-
-    // jumlah gejala
-    $m = 24;
-    $rumus =  $m * $hasilp;
-    // jumlah pvj
-    $pvj = 1 / $m;
-    $i = 1;
-    $b = 1;
-    $c = 1;
-    $SqlQuery = mysqli_query($con, "SELECT * From penyakit");
-    while ($row = mysqli_fetch_array($SqlQuery)) {
-        $b++;
-        $c++;
-        $i++;
-        $id = $row['id_penyakit'];
-        $i++;
-        foreach ($_POST['gejala'] as $value) {
-            $Sqlpenyakit1 = mysqli_query($con, "SELECT * From gejala inner join penyakit as p ON gejala.id_penyakit=p.id_penyakit where p.id_penyakit='$id'");
-            while ($rowgejala = mysqli_fetch_array($Sqlpenyakit1)) {
-
-                if ($value == $rowgejala['nama_gejala']) {
-                    $nilaigejala = 1;
-                    $rumusgejala1 = round($rumus) + $nilaigejala;
-                    $rumusgejala = $m + 1;
-                    break;
-                } else {
-                    $nilaigejala = 0;
-                    $rumusgejala1 = round($rumus) + $nilaigejala;
-                    $rumusgejala = $m + 1;
-                }
-            }
-            $i++;
-            $hasiladagejala = $rumusgejala1 / $rumusgejala;
-
-            $save = mysqli_query($con, "INSERT INTO nilai VALUES ('', '$id',  '$hasiladagejala' )") or die(mysqli_error($con));
-        }
-        $hasil = 1;
-        $Sqlnilai = mysqli_query($con, "SELECT * From nilai where id_penyakit='$id'");
-
-        $row = mysqli_num_rows($Sqlnilai);
-        $kali = 1;
-        for ($i = 1; $i < $row; $i++) {
-            while ($rowgejala = mysqli_fetch_array($Sqlnilai)) {
-                $kali *= $rowgejala['nilai'];
-            }
-            $hasilakhir = $kali * 0.333333;
-            $save = mysqli_query($con, "INSERT INTO nilai_akhir VALUES ('', '$id',  '$hasilakhir' )") or die(mysqli_error($con));
-
-            break;
-        }
-
-        // $hasilakhir[] = $hasil += $rowgejala['nilai'] * $hasilp;
-
-        // break;
-
-        // $hasilakhir[$b] = $p * $jumlah[$c];
-
-    }
+if (!isset($_POST['submit'])) { header('Location: index.php'); exit; }
+if (empty($_POST['gejala']) || !is_array($_POST['gejala'])) {
+    echo "<script>alert('Pilih minimal 1 gejala!'); window.history.back();</script>"; exit;
 }
 
-?>
+$id_sesi = session_id();
+$id_sesi_escaped = mysqli_real_escape_string($con, $id_sesi);
 
-<div class="main-content">
-    <section class="section">
-        <div class="section-header text-center">
-            <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                <h1>Halaman Hasil Diagnosa</h1><br>
+mysqli_query($con, "DELETE FROM nilai WHERE id_sesi = '$id_sesi_escaped'");
+mysqli_query($con, "DELETE FROM nilai_akhir WHERE id_sesi = '$id_sesi_escaped'");
+
+$rowpenyakit = mysqli_num_rows(mysqli_query($con, "SELECT id_penyakit FROM penyakit"));
+$p = 1 / max(1, $rowpenyakit);
+
+$rowJumlah = mysqli_fetch_assoc(mysqli_query($con, "SELECT COUNT(*) as total FROM gejala"));
+$m = $rowJumlah['total'];
+$rumus = $m * $p;
+
+$SqlQuery = mysqli_query($con, "SELECT * FROM penyakit");
+while ($rowPenyakit = mysqli_fetch_assoc($SqlQuery)) {
+    $id = (int)$rowPenyakit['id_penyakit'];
+    foreach ($_POST['gejala'] as $value) {
+        $Sqlpenyakit1 = mysqli_query($con, "SELECT nama_gejala FROM gejala WHERE id_penyakit = $id");
+        $adaGejala = false;
+        while ($rg = mysqli_fetch_assoc($Sqlpenyakit1)) {
+            if ($value === $rg['nama_gejala']) { $adaGejala = true; break; }
+        }
+        $rumusgejala1 = round($rumus) + ($adaGejala ? 1 : 0);
+        $hasiladagejala = $rumusgejala1 / ($m + 1);
+        $sesiEsc = $id_sesi_escaped;
+        mysqli_query($con, "INSERT INTO nilai VALUES (NULL, $id, '$hasiladagejala', '$sesiEsc')") or die(mysqli_error($con));
+    }
+    $Sqlnilai = mysqli_query($con, "SELECT nilai FROM nilai WHERE id_penyakit = $id AND id_sesi = '$id_sesi_escaped'");
+    $kali = 1;
+    while ($rn = mysqli_fetch_assoc($Sqlnilai)) { $kali *= $rn['nilai']; }
+    $hasilakhir = $kali * $p;
+    mysqli_query($con, "INSERT INTO nilai_akhir VALUES (NULL, $id, '$hasilakhir', '$id_sesi_escaped')") or die(mysqli_error($con));
+}
+
+$namapasienEsc = mysqli_real_escape_string($con, $_POST['namapasien'] ?? '');
+$jk = htmlspecialchars($_POST['jk'] ?? '', ENT_QUOTES, 'UTF-8');
+$rowPasien = mysqli_fetch_assoc(mysqli_query($con, "SELECT * FROM pasien WHERE nama_pasien='$namapasienEsc'"));
+$rowTop = mysqli_fetch_assoc(mysqli_query($con, "SELECT na.*, p.nama_penyakit, p.solusi FROM nilai_akhir na INNER JOIN penyakit p ON na.id_penyakit=p.id_penyakit WHERE na.id_sesi='$id_sesi_escaped' ORDER BY na.nilai_akhir DESC LIMIT 1"));
+$rowMaxNilai = mysqli_fetch_assoc(mysqli_query($con, "SELECT MAX(nilai_akhir) as nilai_akhir FROM nilai_akhir WHERE id_sesi='$id_sesi_escaped'"));
+$allNilai = mysqli_query($con, "SELECT na.*, p.nama_penyakit FROM nilai_akhir na INNER JOIN penyakit p ON na.id_penyakit=p.id_penyakit WHERE na.id_sesi='$id_sesi_escaped'");
+
+$pageTitle = 'Hasil Diagnosa';
+ob_start();
+?>
+<section class="section">
+    <div class="section-header">
+        <h1>Hasil Diagnosa</h1>
+        <div class="section-header-back">
+            <a href="index.php" class="btn btn-icon"><i class="fas fa-arrow-left"></i></a>
+        </div>
+    </div>
+    <div class="section-body">
+        <div class="row">
+            <!-- Result card -->
+            <div class="col-12">
+                <div class="card bg-<?= empty($rowTop['nilai_akhir']) ? 'secondary' : 'danger' ?> text-white text-center py-3">
+                    <div class="card-body py-2">
+                        <h4 class="mb-1">Kemungkinan Diagnosa</h4>
+                        <h2 class="font-weight-bold mb-0">
+                            <?= empty($rowTop['nilai_akhir']) ? 'Tidak Terjangkit' : htmlspecialchars($rowTop['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?>
+                        </h2>
+                    </div>
+                </div>
             </div>
 
+            <!-- Left: detail form + save -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header"><h4>Detail Hasil</h4></div>
+                    <div class="card-body">
+                        <form action="../hasil/index.php" method="get">
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label font-weight-600">Nama Pasien</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control" name="pasien" value="<?= htmlspecialchars($rowPasien['nama_pasien'] ?? '', ENT_QUOTES, 'UTF-8') ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label font-weight-600">Jenis Kelamin</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control" name="jk" value="<?= $jk ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label font-weight-600">Nilai Tertinggi</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control" value="<?= htmlspecialchars($rowMaxNilai['nilai_akhir'] ?? '0', ENT_QUOTES, 'UTF-8') ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label font-weight-600">Jenis Gizi Buruk</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control" name="penyakit" value="<?= empty($rowTop['nilai_akhir']) ? 'Tidak ada Penyakit' : htmlspecialchars($rowTop['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <label class="col-sm-4 col-form-label font-weight-600">Solusi</label>
+                                <div class="col-sm-8">
+                                    <input type="text" class="form-control" value="<?= empty($rowTop['nilai_akhir']) ? 'Segera Hubungi Dokter' : htmlspecialchars($rowTop['solusi'], ENT_QUOTES, 'UTF-8') ?>" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="font-weight-600">Gejala Yang Dialami</label>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    <?php foreach ($_POST['gejala'] as $g): ?>
+                                        <span class="badge badge-pill badge-primary mr-1 mb-1 px-3 py-2">
+                                            <?= htmlspecialchars($g, ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                            <?php if (!empty($rowTop['nilai_akhir'])): ?>
+                            <div class="text-right mt-3">
+                                <button type="submit" name="tambah" class="btn btn-success btn-lg">
+                                    <i class="fas fa-save mr-2"></i>Simpan Hasil Diagnosa
+                                </button>
+                            </div>
+                            <?php endif; ?>
+                        </form>
+                    </div>
+                </div>
+            </div>
 
-        </div>
-        <div class="row">
+            <!-- Right: image + description -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <?php if (empty($rowTop['nilai_akhir'])): ?>
+                            <div class="py-5 text-muted">
+                                <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+                                <h5>Tidak Ditemukan Penyakit</h5>
+                                <p>Berdasarkan gejala yang dipilih, tidak ada indikasi gizi buruk.</p>
+                            </div>
+                        <?php elseif ($rowTop['nama_penyakit'] === 'Kwarshiorkor'): ?>
+                            <img src="<?= base_url() ?>/img/slide2.jpg" class="img-fluid rounded mb-3" alt="Kwarshiorkor">
+                            <h5 class="text-danger">Kwashiorkor</h5>
+                            <p class="text-muted small">Malnutrisi protein. Ditemukan pada anak dengan diet rendah protein dan kalori. Gejala: perut bengkak, pertumbuhan terlambat, sering infeksi.</p>
+                        <?php elseif ($rowTop['nama_penyakit'] === 'Marasmik-Kwarshiorkor'): ?>
+                            <img src="<?= base_url() ?>/img/slide3.jpg" class="img-fluid rounded mb-3" alt="Marasmik-Kwarshiorkor">
+                            <h5 class="text-danger">Marasmik-Kwashiorkor</h5>
+                            <p class="text-muted small">Kekurangan energi dan protein. Berat badan di bawah -3 SD, ada edema, kelainan rambut, kulit kering, otot lemah.</p>
+                        <?php else: ?>
+                            <img src="<?= base_url() ?>/img/slide1.jpg" class="img-fluid rounded mb-3" alt="Marasmus">
+                            <h5 class="text-danger">Marasmus</h5>
+                            <p class="text-muted small">Kekurangan kalori dan cairan. Cadangan lemak tipis, otot mengecil.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel nilai semua penyakit -->
             <div class="col-12">
                 <div class="card">
-                    <div class="card-header text-center">
-                        <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                            <?php
-                            $SqlQuery = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit Order by nilai_akhir desc limit 1");
-                            $row = mysqli_fetch_array($SqlQuery);
-                            if (empty($row['nilai_akhir'])) {
-                            ?>
-                                <h3 class="text-dark">Kemungkinan Besar Terkena Gizi Buruk
-                                    <h3 class="text-danger">Tidak Terjangkit</h3>
-                                <?php
-                            } else {
-                                ?>
-                                    <h3 class="text-danger"><?= $row['nama_penyakit'] ?></h3>
-
-                                <?php
-                            }
-                                ?>
-                                </h3><br>
+                    <div class="card-header"><h4>Tabel Nilai Probabilitas</h4></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped mb-0">
+                                <thead><tr><th>No</th><th>Penyakit</th><th>Nilai Akhir</th></tr></thead>
+                                <tbody>
+                                    <?php $no=1; while ($rv = mysqli_fetch_assoc($allNilai)): ?>
+                                    <tr>
+                                        <td><?= $no++ ?></td>
+                                        <td><?= htmlspecialchars($rv['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars($rv['nilai_akhir'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    </tr>
+                                    <?php endwhile; ?>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="row col-lg-12">
-                            <div class="col-lg-6">
-
-                                <div class="card-body">
-
-                                    <form action="../hasil/index.php" enctype="multipart/form-data" method="get">
-                                        <div class="form-group">
-                                            <h6>Nama Pasien</h6>
-                                            <div class="input-group mb-2">
-                                                <?php
-                                                $namapasien = $_POST['namapasien'];
-
-                                                $sql = mysqli_query($con, "SELECT * FROM pasien where nama_pasien='$namapasien'");
-                                                $row = mysqli_fetch_array($sql);
-                                                ?>
-                                                <input type="text" class="form-control" name="pasien" value="<?= $row['nama_pasien'] ?>" required>
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group">
-                                            <h6>Jenis Kelamin</h6>
-                                            <div class="input-group mb-2">
-                                                <input type="text" class="form-control" name="jk" value="<?= $_POST['jk'] ?>" required>
-                                            </div>
-                                        </div>
-                                        <?php
-
-                                        $sql2 = mysqli_query($con, "SELECT max(nilai_akhir) as nilai_akhir FROM `nilai_akhir`");
-                                        $rownilaiakhir = mysqli_fetch_array($sql2);
-                                        ?>
-                                        <div class="form-group">
-                                            <h6>Hasil Diagnosa</h6>
-                                            <div class="input-group mb-2">
-                                                <?php
-                                                if (empty($rownilaiakhir['nilai_akhir'])) {
-                                                ?>
-                                                    <input type="text" class="form-control" value="0" required>
-                                                <?php
-                                                } else {
-                                                ?>
-                                                    <input type="text" class="form-control" value="<?= $rownilaiakhir['nilai_akhir'] ?>" required>
-
-                                                <?php
-                                                }
-                                                ?>
-                                            </div>
-                                        </div>
-                                        <?php
-
-                                        $sql = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit Order by nilai_akhir desc LIMIT 1");
-                                        $row = mysqli_fetch_array($sql);
-                                        ?>
-                                        <div class="form-group">
-                                            <h6>Jenis Gizi Buruk</h6>
-                                            <div class="input-group mb-2">
-                                                <?php
-                                                if (empty($row['nilai_akhir'])) {
-                                                ?>
-                                                    <input type="text" class="form-control" value="Tidak ada Penyakit" required>
-                                                <?php
-                                                } else {
-                                                ?>
-                                                    <input type="text" class="form-control" name="penyakit" value="<?= $row['nama_penyakit'] ?>" required>
-
-                                                <?php
-                                                }
-                                                ?>
-                                            </div>
-                                        </div>
-                                        <div class="form-group">
-                                            <h6>Obat / Solusi</h6>
-                                            <div class="input-group mb-2">
-                                                <?php
-                                                if (empty($row['nilai_akhir'])) {
-                                                ?>
-                                                    <input type="text" class="form-control text-lg" value="Segera Hubungi Dokter Apabila ada keluhan Lain" required disabled>
-                                                <?php
-                                                } else {
-                                                ?>
-                                                    <input type="text" class="form-control text-lg" value="<?= $row['solusi'] ?>" required disabled>
-
-                                                <?php
-                                                }
-                                                ?>
-                                            </div>
-                                        </div>
-                                        <div class="form-group">
-                                            <h6>Gejala Yang Dialami</h6>
-
-                                            <?php
-                                            $sql = mysqli_query($con, "SELECT * FROM gejala");
-                                            $i = 1;
-                                            $no = 1;
-                                            foreach ($_POST['gejala'] as $value) {
-                                                $i++
-                                            ?>
-                                                <span>
-                                                    <?= $no++  ?>
-                                                    <?= $value ?>
-                                                </span><br>
-                                            <?php
-                                            }
-                                            ?>
-
-
-                                            <div class=" card-footer">
-                                                <button class="btn btn-primary mr-1 btn-lg" type="submit" name="tambah">Tambah Hasil Diagnosa</button>
-
-                                            </div>
-
-                                    </form>
-
-
-                                </div>
-
-                            </div>
-                        </div>
-                        <div class="col-lg-6">
-                            <div class="card-body">
-                                <div style=" width: 800px;margin: 0px auto; " class="img-fluid img-responsive">
-                                    <?php
-                                    $SqlQuery = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit Order by nilai_akhir desc limit 1");
-                                    $row = mysqli_fetch_array($SqlQuery);
-                                    if (empty($row['nilai_akhir'])) {
-                                    ?>
-                                        <h5 class="text-danger mt-3"> Tidak Ditemukan Penyakit</h5>
-
-
-                                    <?php
-                                    } else if ($row['nama_penyakit'] == 'Kwarshiorkor') {
-
-                                    ?>
-                                        <img class="img-fluid img-responsive" src=" <?= base_url() ?>/img/slide2.jpg" width="90%">
-
-                                        <h5 class="text-danger mt-3"> Detail Penyakit</h5>
-
-                                        <h6 class="mb-2 text-dark mt-3">Malnutrisi protein, atau kwashiorkor, sebagian besar ditemukan pada orang yang hidup di wilayah geografis yang memiliki sumber makanan terbatas. Ini paling sering terlihat pada anak-anak yang dietnya rendah protein dan kalori.
-                                            Pertumbuhan tertunda pada anak-anak, perut bengkak, dan sering infeksi adalah gejalanya.
-                                            Penanganan kwashiorkor berupa peningkatan lambat kalori diikuti peningkatan protein.</h6>
-                                    <?php
-                                    } else if ($row['nama_penyakit'] == 'Marasmik-Kwarshiorkor') {
-                                    ?>
-                                        <img class="img-fluid img-responsive" src=" <?= base_url() ?>/img/slide3.jpg" width="90%">
-
-                                        <h5 class="text-danger mt-3"> Detail Penyakit</h5>
-
-                                        <h6 class="mb-2 text-dark mt-3">Marasmik-kwashiorkor disebabkan karena makanan sehari-hari kekurangan energi dan juga protein. Berat badan anak sampai di bawah -3 SD sehingga telihat kurus, tetapi ada gejala edema, kelainan rambut, kulit mengering dan kusam, otot menjadi lemah,
-                                            menurunnya kadar protein (albumin) dalam darah (Par'i, 2016)</h6>
-
-                                    <?php
-                                    } else {
-                                    ?>
-                                        <img class="img-fluid img-responsive" src=" <?= base_url() ?>/img/slide1.jpg" width="90%">
-
-                                        <h5 class="text-danger mt-3"> Detail Penyakit</h5>
-
-                                        <h6 class="mb-2 text-dark mt-3">Marasmus adalah kondisi yang ditandai dengan kurangnya kalori dan cairan dalam tubuh, serta menipisnya cadangan lemak.
-                                            Hal ini mengakibatkan otot-otot tubuh mengecil.</h6>
-
-                                    <?php
-                                    }
-                                    ?>
-                                </div>
-                            </div>
-                        </div>
+                    <?php if (!empty($rowTop['nilai_akhir'])): ?>
+                    <div class="card-footer bg-danger text-white text-center">
+                        <strong>Diagnosa: <?= htmlspecialchars($rowTop['nama_penyakit'], ENT_QUOTES, 'UTF-8') ?> — Nilai <?= htmlspecialchars($rowTop['nilai_akhir'], ENT_QUOTES, 'UTF-8') ?></strong>
                     </div>
-                </div>
-                <div class="card">
-                    <div class="card-body">
-                        <div class="form-group">
-                            <h6>Detail</h6>
-                            <div class="table-responsive">
-                                <table class="table table-striped mb-0 admin" id="admin">
-                                    <thead>
-                                        <tr>
-                                            <th>No</th>
-                                            <th> Penyakit</th>
-                                            <th> Hasil Nilai</th>
-
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <?php
-                                            $SqlQuery = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit");
-                                            $no = 1;
-                                            if (mysqli_num_rows($SqlQuery) > 0) {
-                                                while ($row = mysqli_fetch_array($SqlQuery)) {
-                                            ?>
-
-                                                    <td><?= $no++ ?></td>
-                                                    <td><?=
-                                                        $row['nama_penyakit']
-                                                        ?></td>
-                                                    <td><?= $row['nilai_akhir'] ?></td>
-                                        </tr>
-                                <?php
-                                                }
-                                            } else {
-                                                echo "<tr><td colspan=\"4\" align=\"center\">data tidak ada</td></tr>";
-                                            }
-                                ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        <?php
-                        $SqlQuery = mysqli_query($con, "SELECT * FROM `nilai_akhir` INNER JOIN penyakit as p ON nilai_akhir.id_penyakit=P.id_penyakit WHERE P.id_penyakit Order by nilai_akhir desc limit 1");
-                        $row = mysqli_fetch_array($SqlQuery);
-
-                        if (empty($row['nilai_akhir'])) {
-                        ?>
-
-                        <?php
-                        } else {
-                        ?>
-                            <div class="card">
-                                <div class="card-header text-center bg-danger">
-
-                                    <center>
-
-                                        <h4 class="text-white">Hasil Nilai Terbesar Diagnosa Adalah <?=
-                                                                                                    $row['nama_penyakit']
-                                                                                                    ?> Dengan Nilai Terbesar <?= $row['nilai_akhir'] ?></h4>
-                                    </center>
-                                </div>
-                            </div>
-                        <?php
-                        }
-
-                        ?>
-
-
-                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
-</div>
-</div>
-
-</div>
+    </div>
 </section>
 <?php
-
-
-
-
+$content = ob_get_clean();
+include '../layouts/admin.php';
 ?>
-<?php include_once('footer.php'); ?>

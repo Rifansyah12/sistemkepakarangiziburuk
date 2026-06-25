@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Bug — Sistem Pakar Gizi Anak</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            color: #2d3748;
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a202c, #2d3748);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        header h1 { font-size: 2rem; margin-bottom: 8px; }
+        header p { opacity: 0.75; font-size: 0.95rem; }
+
+        .meta-bar {
+            background: #2b6cb0;
+            color: white;
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            padding: 12px 40px;
+            font-size: 0.85rem;
+            flex-wrap: wrap;
+        }
+        .meta-bar span { display: flex; align-items: center; gap: 6px; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+
+        /* Summary cards */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 40px;
+        }
+
+        .summary-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+
+        .summary-card .count {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .summary-card .label { font-size: 0.8rem; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; }
+        .summary-card.critical .count { color: #e53e3e; }
+        .summary-card.high .count { color: #dd6b20; }
+        .summary-card.medium .count { color: #d69e2e; }
+        .summary-card.low .count { color: #38a169; }
+        .summary-card.total .count { color: #3182ce; }
+
+        /* Section title */
+        h2.section-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+            color: #1a202c;
+        }
+
+        /* Bug cards */
+        .bug-card {
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            overflow: hidden;
+        }
+
+        .bug-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .bug-id {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            background: #718096;
+            border-radius: 4px;
+            padding: 2px 8px;
+            white-space: nowrap;
+        }
+
+        .bug-title { font-size: 1.05rem; font-weight: 600; flex: 1; }
+
+        .severity-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .severity-critical { background: #fff5f5; color: #c53030; border: 1px solid #fc8181; }
+        .severity-high     { background: #fffaf0; color: #c05621; border: 1px solid #f6ad55; }
+        .severity-medium   { background: #fffff0; color: #b7791f; border: 1px solid #f6e05e; }
+        .severity-low      { background: #f0fff4; color: #276749; border: 1px solid #68d391; }
+
+        .bug-body { padding: 20px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 24px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+        }
+
+        .info-item { display: flex; flex-direction: column; gap: 2px; }
+        .info-label { font-size: 0.75rem; text-transform: uppercase; color: #718096; font-weight: 600; letter-spacing: 0.4px; }
+        .info-value { color: #2d3748; }
+
+        .desc-section { margin-top: 14px; }
+        .desc-section h4 { font-size: 0.8rem; text-transform: uppercase; color: #718096; font-weight: 600; letter-spacing: 0.4px; margin-bottom: 8px; }
+
+        .desc-section p { font-size: 0.9rem; color: #4a5568; margin-bottom: 10px; }
+
+        pre {
+            background: #1a202c;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 14px 16px;
+            font-size: 0.82rem;
+            overflow-x: auto;
+            margin: 8px 0 14px;
+            line-height: 1.6;
+        }
+
+        code { font-family: 'Courier New', Courier, monospace; }
+
+        .bad-code { border-left: 3px solid #fc8181; }
+        .good-code { border-left: 3px solid #68d391; }
+
+        .code-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .code-label.bad { color: #fc8181; }
+        .code-label.good { color: #68d391; }
+
+        .impact-list { padding-left: 18px; }
+        .impact-list li { font-size: 0.875rem; color: #4a5568; margin-bottom: 4px; }
+
+        .fix-step {
+            background: #ebf8ff;
+            border-left: 3px solid #3182ce;
+            border-radius: 0 6px 6px 0;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            font-size: 0.875rem;
+        }
+
+        .fix-step strong { color: #2b6cb0; }
+
+        /* Table of contents */
+        .toc {
+            background: white;
+            border-radius: 10px;
+            padding: 20px 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+            margin-bottom: 40px;
+        }
+
+        .toc h2 { font-size: 1rem; margin-bottom: 14px; color: #1a202c; }
+        .toc ol { padding-left: 20px; }
+        .toc li { margin-bottom: 6px; font-size: 0.875rem; }
+        .toc a { color: #3182ce; text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+        .toc .toc-severity { margin-left: 8px; font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            font-size: 0.8rem;
+            color: #a0aec0;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 600px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .meta-bar { flex-direction: column; align-items: center; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Laporan Bug &amp; Perbaikan</h1>
+    <p>Sistem Pakar Gizi Anak — Metode Naive Bayes</p>
+</header>
+
+<div class="meta-bar">
+    <span>📅 Tanggal: 24 Juni 2026</span>
+    <span>👤 Direview oleh: Claude AI (Code Reviewer)</span>
+    <span>📁 Project: sistempakargizianak_metode_navie_bayes-master</span>
+    <span>🔍 Total Bug: 6</span>
+</div>
+
+<div class="container">
+
+    <!-- Summary -->
+    <div class="summary-grid">
+        <div class="summary-card total">
+            <div class="count">6</div>
+            <div class="label">Total Bug</div>
+        </div>
+        <div class="summary-card critical">
+            <div class="count">2</div>
+            <div class="label">Kritis</div>
+        </div>
+        <div class="summary-card high">
+            <div class="count">3</div>
+            <div class="label">Tinggi</div>
+        </div>
+        <div class="summary-card medium">
+            <div class="count">1</div>
+            <div class="label">Sedang</div>
+        </div>
+    </div>
+
+    <!-- Table of Contents -->
+    <div class="toc">
+        <h2>Daftar Bug</h2>
+        <ol>
+            <li><a href="#bug-1">Race Condition — Tabel Shared <code>nilai</code> &amp; <code>nilai_akhir</code></a> <span class="toc-severity severity-critical">KRITIS</span></li>
+            <li><a href="#bug-2">Logika Naive Bayes Tidak Akurat</a> <span class="toc-severity severity-critical">KRITIS</span></li>
+            <li><a href="#bug-3">SQL Injection</a> <span class="toc-severity severity-high">TINGGI</span></li>
+            <li><a href="#bug-4">XSS — Output Tidak Di-escape</a> <span class="toc-severity severity-high">TINGGI</span></li>
+            <li><a href="#bug-5">Password Disimpan Plain Text</a> <span class="toc-severity severity-high">TINGGI</span></li>
+            <li><a href="#bug-6">HTML Rusak — Nested Form &amp; Typo Tag</a> <span class="toc-severity severity-medium">SEDANG</span></li>
+        </ol>
+    </div>
+
+    <h2 class="section-title">Detail Bug &amp; Cara Perbaikan</h2>
+
+    <!-- BUG 1 -->
+    <div class="bug-card" id="bug-1">
+        <div class="bug-header">
+            <span class="bug-id">BUG-001</span>
+            <span class="bug-title">Race Condition — Tabel Shared <code>nilai</code> &amp; <code>nilai_akhir</code></span>
+            <span class="severity-badge severity-critical">Kritis</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">diagnosa/hasildiagnosa.php &amp; diagnosa/hasildiagnosapasien.php</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">7–8</span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Hasil diagnosa pasien bisa tertimpa oleh pasien lain</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">Logic / Concurrency Bug</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Setiap kali ada diagnosa baru, kode menghapus <strong>seluruh isi</strong> tabel <code>nilai</code> dan <code>nilai_akhir</code> lalu mengisi ulang. Kedua tabel ini <strong>tidak memiliki kolom pembeda per pasien atau per sesi</strong>. Jika dua pasien melakukan diagnosa secara bersamaan, data satu pasien akan terhapus oleh pasien lain sehingga hasil diagnosa menjadi salah.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah (baris 7–8)</div>
+                <pre class="bad-code"><code>$del1 = mysqli_query($con, "DELETE FROM nilai");
+$del2 = mysqli_query($con, "DELETE FROM nilai_akhir");
+
+// Tidak ada id_pasien atau id_sesi — data semua user ikut terhapus</code></pre>
+
+                <h4>Cara Perbaikan</h4>
+                <div class="fix-step"><strong>Langkah 1:</strong> Tambahkan kolom <code>id_pasien</code> di tabel <code>nilai</code> dan <code>nilai_akhir</code>.</div>
+                <div class="fix-step"><strong>Langkah 2:</strong> Ubah DELETE dan SELECT query agar hanya memproses data milik pasien yang sedang login.</div>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>// Ambil id pasien dari session
+$id_pasien_session = (int)$_SESSION['id_pasien'];
+
+// Hapus hanya data milik pasien ini
+$del1 = mysqli_query($con, "DELETE FROM nilai WHERE id_pasien = $id_pasien_session");
+$del2 = mysqli_query($con, "DELETE FROM nilai_akhir WHERE id_pasien = $id_pasien_session");
+
+// INSERT juga sertakan id_pasien
+$save = mysqli_query($con, "INSERT INTO nilai VALUES ('', '$id', '$hasiladagejala', '$id_pasien_session')");
+$save = mysqli_query($con, "INSERT INTO nilai_akhir VALUES ('', '$id', '$hasilakhir', '$id_pasien_session')");</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Hasil diagnosa pasien A bisa menampilkan penyakit milik pasien B.</li>
+                    <li>Data historis diagnosa bisa hilang tanpa jejak.</li>
+                    <li>Sistem tidak bisa digunakan oleh lebih dari 1 pasien secara bersamaan.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUG 2 -->
+    <div class="bug-card" id="bug-2">
+        <div class="bug-header">
+            <span class="bug-id">BUG-002</span>
+            <span class="bug-title">Logika Naive Bayes Tidak Akurat</span>
+            <span class="severity-badge severity-critical">Kritis</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">diagnosa/hasildiagnosa.php &amp; diagnosa/hasildiagnosapasien.php</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">15, 47–57</span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Hasil diagnosa tidak akurat secara matematis</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">Logic Bug / Algoritma Salah</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Ada tiga masalah pada implementasi algoritma Naive Bayes:</p>
+                <p><strong>1) Nilai <code>$m</code> di-hardcode ke 24</strong>, padahal database memiliki 28 gejala. Seharusnya dihitung dinamis dari database agar rumus tetap akurat jika admin menambah/hapus gejala.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah</div>
+                <pre class="bad-code"><code>$m = 24; // ← HARDCODED! Database punya 28 gejala</code></pre>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>$sqlJumlahGejala = mysqli_query($con, "SELECT COUNT(*) as total FROM gejala");
+$rowJumlah = mysqli_fetch_array($sqlJumlahGejala);
+$m = $rowJumlah['total']; // Dinamis dari database</code></pre>
+
+                <p><strong>2) Nilai prior probability <code>0.333333</code> di-hardcode</strong>, padahal seharusnya dihitung dari jumlah penyakit (<code>1/jumlah_penyakit</code>).</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah</div>
+                <pre class="bad-code"><code>$hasilakhir = $kali * 0.333333; // ← Hardcoded untuk 3 penyakit saja</code></pre>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>$p = 1 / $rowpenyakit; // Sudah dihitung sebelumnya, gunakan variabel ini
+$hasilakhir = $kali * $p;</code></pre>
+
+                <p><strong>3) Loop <code>for</code> dengan <code>break</code> di dalam <code>while</code></strong> menyebabkan perkalian nilai gejala hanya terjadi sekali, bukan akumulasi semua gejala yang dipilih.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah</div>
+                <pre class="bad-code"><code>for ($i = 1; $i < $row; $i++) {
+    while ($rowgejala = mysqli_fetch_array($Sqlnilai)) {
+        $kali *= $rowgejala['nilai'];
+    }
+    $hasilakhir = $kali * 0.333333;
+    break; // ← Selalu break di iterasi pertama — for loop tidak berguna
+}</code></pre>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>$kali = 1;
+while ($rowgejala = mysqli_fetch_array($Sqlnilai)) {
+    $kali *= $rowgejala['nilai'];
+}
+$hasilakhir = $kali * $p; // p = 1/jumlah_penyakit (dinamis)</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Hasil diagnosa penyakit tidak mencerminkan perhitungan Naive Bayes yang benar.</li>
+                    <li>Jika admin menambah gejala baru, probabilitas otomatis salah tanpa ada peringatan.</li>
+                    <li>Jika penyakit ditambah menjadi lebih dari 3, prior probability tetap 0.333333 (salah).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUG 3 -->
+    <div class="bug-card" id="bug-3">
+        <div class="bug-header">
+            <span class="bug-id">BUG-003</span>
+            <span class="bug-title">SQL Injection</span>
+            <span class="severity-badge severity-high">Tinggi</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">diagnosa/hasildiagnosapasien.php, diagnosa/indexpasien.php</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">Beberapa lokasi</span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Penyerang bisa membaca/merusak seluruh database</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">Security — OWASP A03:2021</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Input dari user (<code>$_POST</code> dan <code>$_SESSION</code>) langsung digabungkan ke dalam query SQL tanpa validasi atau escaping. Penyerang bisa memanipulasi query untuk membaca data sensitif atau menghapus database.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah — diagnosa/hasildiagnosapasien.php</div>
+                <pre class="bad-code"><code>$namapasien = $_POST['namapasien']; // ← Tidak di-escape
+$sql = mysqli_query($con, "SELECT * FROM pasien where nama_pasien='$namapasien'");
+// Jika $namapasien = "' OR '1'='1", query akan mengembalikan semua pasien!</code></pre>
+
+                <div class="code-label bad">❌ Kode Bermasalah — diagnosa/indexpasien.php</div>
+                <pre class="bad-code"><code>// Session langsung masuk query
+$sql2 = mysqli_query($con, "SELECT * FROM pasien where id_pasien= $_SESSION[id_pasien]");</code></pre>
+
+                <div class="code-label good">✅ Cara Perbaikan — gunakan escape atau cast</div>
+                <pre class="good-code"><code>// Untuk string — gunakan mysqli_real_escape_string
+$namapasien = mysqli_real_escape_string($con, $_POST['namapasien']);
+$sql = mysqli_query($con, "SELECT * FROM pasien WHERE nama_pasien='$namapasien'");
+
+// Untuk angka (ID) — gunakan intval / cast ke integer
+$id_pasien = (int)$_SESSION['id_pasien'];
+$sql2 = mysqli_query($con, "SELECT * FROM pasien WHERE id_pasien = $id_pasien");</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Penyerang bisa melihat seluruh data pasien dan admin.</li>
+                    <li>Penyerang bisa menghapus atau merusak seluruh database.</li>
+                    <li>Login bisa di-bypass dengan input seperti <code>' OR '1'='1</code>.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUG 4 -->
+    <div class="bug-card" id="bug-4">
+        <div class="bug-header">
+            <span class="bug-id">BUG-004</span>
+            <span class="bug-title">XSS — Output Tidak Di-escape</span>
+            <span class="severity-badge severity-high">Tinggi</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">diagnosa/hasildiagnosa.php, diagnosa/hasildiagnosapasien.php</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">Semua output <code>&lt;?= $value ?&gt;</code> dan <code>&lt;?= $_POST[...] ?&gt;</code></span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Penyerang bisa menyisipkan script berbahaya di halaman</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">Security — OWASP A03:2021 (XSS)</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Data dari <code>$_POST</code> (input user) langsung di-echo ke HTML tanpa di-encode. Penyerang bisa memasukkan kode JavaScript yang akan dieksekusi di browser korban.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah</div>
+                <pre class="bad-code"><code>&lt;?= $value ?&gt;          &lt;!-- dari $_POST['gejala'] --&gt;
+&lt;?= $_POST['jk'] ?&gt;   &lt;!-- langsung dari input --&gt;
+&lt;?= $row['nama_pasien'] ?&gt;  &lt;!-- dari database tanpa escape --&gt;</code></pre>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>&lt;?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?&gt;
+&lt;?= htmlspecialchars($_POST['jk'], ENT_QUOTES, 'UTF-8') ?&gt;
+&lt;?= htmlspecialchars($row['nama_pasien'], ENT_QUOTES, 'UTF-8') ?&gt;</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Penyerang bisa mencuri session cookie pengguna (Session Hijacking).</li>
+                    <li>Halaman bisa diarahkan ke situs berbahaya (Redirect Attack).</li>
+                    <li>Data sensitif pasien lain bisa dicuri melalui script yang diinjeksi.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUG 5 -->
+    <div class="bug-card" id="bug-5">
+        <div class="bug-header">
+            <span class="bug-id">BUG-005</span>
+            <span class="bug-title">Password Disimpan Plain Text</span>
+            <span class="severity-badge severity-high">Tinggi</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">auth/login.php, auth/loginpasien.php, database: tabel admin &amp; pasien</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">Query login di kedua file auth</span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Password langsung terbaca jika database bocor</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">Security — OWASP A02:2021 (Cryptographic Failure)</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Password admin (<code>admin</code>) dan pasien (<code>123</code>) disimpan langsung dalam tabel database tanpa hashing. Jika database berhasil diakses oleh penyerang, semua password bisa langsung dibaca.</p>
+
+                <div class="code-label bad">❌ Data di Database (plain text)</div>
+                <pre class="bad-code"><code>-- Tabel admin
+INSERT INTO admin VALUES (1, 'admin', 'admin');
+-- Tabel pasien
+INSERT INTO pasien VALUES (1, 1, 'budi', 'budi', 'Laki-Laki', '5 Tahun', '123');</code></pre>
+
+                <div class="code-label bad">❌ Login tanpa verifikasi hash</div>
+                <pre class="bad-code"><code>$sql = "SELECT * FROM admin WHERE username='$user' AND password='$pass'";</code></pre>
+
+                <div class="code-label good">✅ Cara Perbaikan — gunakan password_hash()</div>
+                <pre class="good-code"><code>// Saat menyimpan password baru (registrasi / update):
+$hashed = password_hash($password, PASSWORD_BCRYPT);
+// Simpan $hashed ke database
+
+// Saat login — ambil data user lalu verifikasi:
+$sql = "SELECT * FROM admin WHERE username='$username'"; // JANGAN cek password di SQL
+$row = mysqli_fetch_array(mysqli_query($con, $sql));
+if ($row &amp;&amp; password_verify($password, $row['password'])) {
+    // Login berhasil
+}</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Jika database bocor, semua akun langsung dapat diakses tanpa proses apapun.</li>
+                    <li>Password pasien yang sama dengan akun lain (email, bank) juga terekspos.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUG 6 -->
+    <div class="bug-card" id="bug-6">
+        <div class="bug-header">
+            <span class="bug-id">BUG-006</span>
+            <span class="bug-title">HTML Rusak — Nested Form &amp; Typo Tag</span>
+            <span class="severity-badge severity-medium">Sedang</span>
+        </div>
+        <div class="bug-body">
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">File</span><span class="info-value">diagnosa/index.php, diagnosa/indexpasien.php</span></div>
+                <div class="info-item"><span class="info-label">Baris</span><span class="info-value">25–26 (double form), ~68 (typo)</span></div>
+                <div class="info-item"><span class="info-label">Dampak</span><span class="info-value">Form mungkin tidak submit dengan benar di semua browser</span></div>
+                <div class="info-item"><span class="info-label">Kategori</span><span class="info-value">HTML / UI Bug</span></div>
+            </div>
+
+            <div class="desc-section">
+                <h4>Deskripsi</h4>
+                <p>Ada dua tag <code>&lt;form&gt;</code> yang dibuka secara bertumpuk (nested), yang tidak valid di HTML. Selain itu terdapat typo <code>&lt;/from&gt;</code> yang seharusnya <code>&lt;/form&gt;</code>.</p>
+
+                <div class="code-label bad">❌ Kode Bermasalah</div>
+                <pre class="bad-code"><code>&lt;!-- DUA form dibuka bersamaan — TIDAK VALID --&gt;
+&lt;form action="hasildiagnosa.php" enctype="multipart/form-data" method="post"&gt;
+    &lt;form action="" method="POST"&gt;   &lt;!-- ← nested form --&gt;
+        ...
+    &lt;/from&gt;   &lt;!-- ← TYPO! bukan tag HTML yang valid --&gt;</code></pre>
+
+                <div class="code-label good">✅ Kode yang Benar</div>
+                <pre class="good-code"><code>&lt;!-- Gunakan SATU form saja --&gt;
+&lt;form action="hasildiagnosa.php" method="post"&gt;
+    ...
+&lt;/form&gt;   &lt;!-- ← penutup yang benar --&gt;</code></pre>
+            </div>
+
+            <div class="desc-section">
+                <h4>Dampak Jika Tidak Diperbaiki</h4>
+                <ul class="impact-list">
+                    <li>Browser akan mengabaikan form pertama dan hanya memproses form kedua (perilaku tidak konsisten antar browser).</li>
+                    <li>Data gejala yang dipilih mungkin tidak terkirim dengan benar.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    Laporan ini dibuat otomatis berdasarkan review kode project &mdash;
+    Sistem Pakar Gizi Anak Metode Naive Bayes &mdash; 24 Juni 2026
+</footer>
+
+</body>
+</html>

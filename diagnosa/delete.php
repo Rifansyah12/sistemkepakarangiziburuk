@@ -14,7 +14,7 @@ require_once "../config/config.php";
 
     <link href="../asset/dist/sweetalert.css" rel="stylesheet" type="text/css">
 
-    <link rel="stylesheet" href="<?= base_url() ?>/asset/node_modules/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
 
     <title></title>
 </head>

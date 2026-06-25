@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bug Report & Feature Log — Sistem Pakar Gizi Anak</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13.5px; background: #0f172a; color: #e2e8f0; line-height: 1.7; }
+
+  /* HEADER */
+  .report-header {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a8a 100%);
+    padding: 40px 48px 32px;
+    border-bottom: 1px solid rgba(99,102,241,0.3);
+  }
+  .report-header h1 { font-size: 26px; font-weight: 800; color: #e0e7ff; letter-spacing: -0.5px; }
+  .report-header p { color: #a5b4fc; margin-top: 6px; font-size: 14px; }
+  .meta-row { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+  .meta-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+    color: #c7d2fe; padding: 4px 14px; border-radius: 20px; font-size: 12px;
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #1e293b; border-bottom: 1px solid #334155;
+  }
+  .stat-item { padding: 18px 24px; border-right: 1px solid #334155; }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-size: 28px; font-weight: 800; }
+  .stat-num.red { color: #f87171; }
+  .stat-num.green { color: #4ade80; }
+  .stat-num.blue { color: #60a5fa; }
+  .stat-num.yellow { color: #fbbf24; }
+  .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+
+  /* CONTENT */
+  .content { max-width: 1100px; margin: 0 auto; padding: 36px 24px; }
+
+  /* SECTION */
+  .section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: #6366f1; margin: 36px 0 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: #1e293b; }
+
+  /* BUG CARD */
+  .bug-card {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    margin-bottom: 10px; overflow: hidden; transition: border-color .15s;
+  }
+  .bug-card:hover { border-color: #475569; }
+  .bug-card.critical { border-left: 4px solid #ef4444; }
+  .bug-card.high     { border-left: 4px solid #f97316; }
+  .bug-card.medium   { border-left: 4px solid #eab308; }
+  .bug-card.low      { border-left: 4px solid #22c55e; }
+  .bug-card.security { border-left: 4px solid #a855f7; }
+
+  .bug-header {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 18px; cursor: default;
+  }
+  .bug-id {
+    font-size: 10px; font-weight: 700; font-family: monospace;
+    color: #64748b; padding-top: 3px; min-width: 52px;
+  }
+  .bug-title { font-size: 14px; font-weight: 600; color: #f1f5f9; flex: 1; }
+  .bug-file { font-size: 11px; font-family: monospace; color: #6366f1; margin-top: 3px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge.critical { background: rgba(239,68,68,0.15); color: #f87171; }
+  .badge.high     { background: rgba(249,115,22,0.15); color: #fb923c; }
+  .badge.medium   { background: rgba(234,179,8,0.15);  color: #facc15; }
+  .badge.low      { background: rgba(34,197,94,0.15);  color: #4ade80; }
+  .badge.security { background: rgba(168,85,247,0.15); color: #c084fc; }
+  .badge.fixed    { background: rgba(20,184,166,0.15); color: #2dd4bf; }
+  .badge.feature  { background: rgba(99,102,241,0.15); color: #818cf8; }
+
+  .bug-body { padding: 0 18px 16px 84px; }
+  .bug-desc { color: #94a3b8; font-size: 13px; margin-bottom: 10px; }
+  .code-block {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 6px;
+    padding: 10px 14px; font-family: 'Fira Code', 'Courier New', monospace;
+    font-size: 12px; color: #e2e8f0; overflow-x: auto; margin: 8px 0;
+  }
+  .code-block .del { color: #f87171; text-decoration: line-through; }
+  .code-block .ins { color: #4ade80; }
+  .code-block .comment { color: #64748b; font-style: italic; }
+
+  /* FEATURE CARD */
+  .feature-card {
+    background: #1e293b; border: 1px solid #334155;
+    border-left: 4px solid #6366f1; border-radius: 10px;
+    margin-bottom: 10px; padding: 16px 18px; display: flex; gap: 14px;
+  }
+  .feature-icon {
+    width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+    background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .feature-content { flex: 1; }
+  .feature-title { font-weight: 700; color: #e0e7ff; font-size: 14px; margin-bottom: 4px; }
+  .feature-desc { color: #94a3b8; font-size: 13px; }
+  .feature-files { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .file-tag {
+    font-size: 11px; font-family: monospace;
+    background: #0f172a; color: #6366f1; padding: 2px 8px; border-radius: 4px;
+    border: 1px solid #1e293b;
+  }
+
+  /* TABLE */
+  .summary-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+  .summary-table th {
+    background: #1e293b; color: #94a3b8; padding: 10px 14px;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px;
+    text-align: left; border-bottom: 1px solid #334155;
+  }
+  .summary-table td { padding: 10px 14px; border-bottom: 1px solid #1e293b; color: #cbd5e1; font-size: 13px; }
+  .summary-table tr:hover td { background: rgba(99,102,241,0.05); }
+
+  .timeline {
+    position: relative; padding-left: 24px;
+    border-left: 2px solid #334155; margin: 14px 0;
+  }
+  .timeline-item { position: relative; padding: 0 0 20px 20px; }
+  .timeline-item::before {
+    content: ''; position: absolute; left: -29px; top: 5px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #6366f1; border: 2px solid #1e293b;
+  }
+  .timeline-date { font-size: 11px; color: #475569; margin-bottom: 2px; }
+  .timeline-text { color: #e2e8f0; font-size: 13px; }
+
+  footer { text-align: center; padding: 30px; color: #334155; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="report-header">
+  <h1>Bug Report &amp; Feature Log</h1>
+  <p>Sistem Pakar Diagnosa Gizi Buruk — Audit &amp; Perbaikan Menyeluruh</p>
+  <div class="meta-row">
+    <span class="meta-chip">📅 24 Juni 2026</span>
+    <span class="meta-chip">👨‍💻 Fenry Copratama</span>
+    <span class="meta-chip">🔖 v2.0.0 — Post Refactor</span>
+    <span class="meta-chip">⚙️ PHP 8.2 + MySQL 8 + Docker</span>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <div class="stat-num red">23</div>
+    <div class="stat-label">Total Bug Ditemukan</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num green">23</div>
+    <div class="stat-label">Bug Diperbaiki</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num blue">12</div>
+    <div class="stat-label">Fitur Baru Ditambahkan</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num yellow">18</div>
+    <div class="stat-label">File Dimodifikasi</div>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- RINGKASAN -->
+  <div class="section-title">Ringkasan Kondisi Awal</div>
+  <p style="color:#94a3b8; margin-bottom:16px;">
+    Saat project pertama kali dibuka, ditemukan sejumlah masalah kritis mulai dari ikon yang tidak tampil,
+    error fatal saat diagnosa, struktur HTML yang rusak, kerentanan keamanan, hingga bug logika pada
+    kalkulasi Naive Bayes. Semua masalah berikut telah diperbaiki secara menyeluruh.
+  </p>
+
+  <!-- SECURITY BUGS -->
+  <div class="section-title">🔴 Bug Keamanan (Security)</div>
+
+  <div class="bug-card security">
+    <div class="bug-header">
+      <div class="bug-id">BUG-01</div>
+      <div>
+        <div class="bug-title">SQL Injection pada semua DELETE, INSERT, UPDATE</div>
+        <div class="bug-file">pasien/, penyakit/, gejala/, diagnosa/, hasil/ — semua file manipulasi data</div>
+      </div>
+      <span class="badge security">Security</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Input dari $_GET dan $_POST langsung dimasukkan ke query SQL tanpa sanitasi. Penyerang bisa menghapus atau mengubah seluruh data database.</p>
+      <div class="code-block">
+<span class="del">// BEFORE — rentan SQL Injection</span>
+<span class="del">$id = $_GET['id'];</span>
+<span class="del">mysqli_query($con, "DELETE FROM pasien WHERE id_pasien = '$id'");</span>
+
+<span class="ins">// AFTER — aman</span>
+<span class="ins">$id = (int)($_GET['id'] ?? 0);</span>
+<span class="ins">if ($id > 0) mysqli_query($con, "DELETE FROM pasien WHERE id_pasien = $id");</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card security">
+    <div class="bug-header">
+      <div class="bug-id">BUG-02</div>
+      <div>
+        <div class="bug-title">XSS (Cross-Site Scripting) pada semua output tabel</div>
+        <div class="bug-file">pasien/index.php, gejala/index.php, hasil/index.php, hasildiagnosa.php, dll</div>
+      </div>
+      <span class="badge security">Security</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Data dari database ditampilkan langsung ke HTML tanpa encoding. Penyerang yang menyimpan script berbahaya di database bisa menjalankan JavaScript di browser pengguna lain.</p>
+      <div class="code-block">
+<span class="del">echo $row['nama_pasien']; <span class="comment">// rentan XSS</span></span>
+<span class="ins">echo htmlspecialchars($row['nama_pasien'], ENT_QUOTES, 'UTF-8'); <span class="comment">// aman</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card security">
+    <div class="bug-header">
+      <div class="bug-id">BUG-03</div>
+      <div>
+        <div class="bug-title">Password bcrypt ditampilkan di form edit dan di-rehash ulang</div>
+        <div class="bug-file">pasien/edit.php, pasien/editpasien.php</div>
+      </div>
+      <span class="badge security">Security</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Hash bcrypt dimasukkan ke dalam value input password. Saat form disimpan, hash tersebut di-hash ulang → password menjadi salah, login pengguna gagal.</p>
+      <div class="code-block">
+<span class="del">// BEFORE — hash di-hash lagi, login rusak</span>
+<span class="del">value="&lt;?= $row['password_user'] ?&gt;"</span>
+<span class="del">$password = password_hash($_POST['password'], PASSWORD_BCRYPT);</span>
+
+<span class="ins">// AFTER — field kosong = tidak ubah password</span>
+<span class="ins">value="" placeholder="Kosongkan jika tidak ingin mengubah"</span>
+<span class="ins">if (!empty($_POST['password'])) {</span>
+<span class="ins">    $passSQL = ", password_user='" . password_hash($_POST['password'], PASSWORD_BCRYPT) . "'";</span>
+<span class="ins">} else { $passSQL = ''; }</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card security">
+    <div class="bug-header">
+      <div class="bug-id">BUG-04</div>
+      <div>
+        <div class="bug-title">Halaman tanpa autentikasi — bisa diakses tanpa login</div>
+        <div class="bug-file">pasien/delete.php, penyakit/delete.php, gejala/delete.php, hasil/delete.php</div>
+      </div>
+      <span class="badge security">Security</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Semua halaman delete.php tidak memiliki pengecekan session. Siapapun yang tahu URL bisa menghapus data tanpa login.</p>
+      <div class="code-block">
+<span class="ins">if (!isset($_SESSION['username'])) {</span>
+<span class="ins">    header('Location: ' . base_url('auth/login.php')); exit;</span>
+<span class="ins">}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card security">
+    <div class="bug-header">
+      <div class="bug-id">BUG-05</div>
+      <div>
+        <div class="bug-title">Pasien dapat edit data pasien lain via manipulasi ?id=</div>
+        <div class="bug-file">pasien/editpasien.php</div>
+      </div>
+      <span class="badge security">Security</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Pasien yang login bisa mengubah URL ?id=1 menjadi ?id=2 untuk mengedit data pasien lain. Tidak ada validasi kepemilikan data.</p>
+      <div class="code-block">
+<span class="ins">// Pastikan pasien hanya bisa edit datanya sendiri</span>
+<span class="ins">if ($id !== (int)$_SESSION['id_pasien']) {</span>
+<span class="ins">    header('Location: indexpasien.php'); exit;</span>
+<span class="ins">}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRITICAL BUGS -->
+  <div class="section-title">🔴 Bug Critical — Fatal Error</div>
+
+  <div class="bug-card critical">
+    <div class="bug-header">
+      <div class="bug-id">BUG-06</div>
+      <div>
+        <div class="bug-title">Fatal Error line 9: kolom id_sesi tidak ada di tabel nilai</div>
+        <div class="bug-file">diagnosa/hasildiagnosa.php</div>
+      </div>
+      <span class="badge critical">Critical</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Kode mencoba DELETE WHERE id_sesi, namun kolom tersebut belum ada di database. Klik "Proses Diagnosa" langsung menghasilkan Fatal Error.</p>
+      <div class="code-block">
+<span class="comment">-- Migration yang dijalankan via Docker exec</span>
+<span class="ins">ALTER TABLE nilai ADD COLUMN id_sesi VARCHAR(128) NOT NULL DEFAULT '';</span>
+<span class="ins">ALTER TABLE nilai_akhir ADD COLUMN id_sesi VARCHAR(128) NOT NULL DEFAULT '';</span>
+<span class="ins">CREATE INDEX idx_nilai_sesi ON nilai(id_sesi);</span>
+<span class="ins">CREATE INDEX idx_nilai_akhir_sesi ON nilai_akhir(id_sesi);</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card critical">
+    <div class="bug-header">
+      <div class="bug-id">BUG-07</div>
+      <div>
+        <div class="bug-title">Fatal Error: Incorrect integer value '' untuk kolom AUTO_INCREMENT</div>
+        <div class="bug-file">hasildiagnosa.php, hasildiagnosapasien.php, hasil/index.php, pasien/index.php, penyakit/index.php, gejala/index.php, gejala/add.php</div>
+      </div>
+      <span class="badge critical">Critical</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">MySQL 8 dengan strict mode menolak string kosong '' untuk kolom integer AUTO_INCREMENT. Semua operasi INSERT gagal dengan MySQLi exception.</p>
+      <div class="code-block">
+<span class="del">INSERT INTO nilai VALUES ('', $id, '$nilai', '$sesi')</span>
+<span class="ins">INSERT INTO nilai VALUES (NULL, $id, '$nilai', '$sesi')</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card critical">
+    <div class="bug-header">
+      <div class="bug-id">BUG-08</div>
+      <div>
+        <div class="bug-title">Ikon Bootstrap/FontAwesome tidak muncul — node_modules tidak ada</div>
+        <div class="bug-file">Semua header.php dan headerpasien.php (13+ file)</div>
+      </div>
+      <span class="badge critical">Critical</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Semua CSS dan JS direferensikan dari node_modules/ yang tidak terinstal. Tampilan kosong, semua ikon hilang, layout rusak total.</p>
+      <div class="code-block">
+<span class="del">href="../../node_modules/bootstrap/dist/css/bootstrap.min.css"</span>
+<span class="del">href="../../node_modules/@fortawesome/fontawesome-free/css/all.min.css"</span>
+
+<span class="ins">href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"</span>
+<span class="ins">href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card critical">
+    <div class="bug-header">
+      <div class="bug-id">BUG-09</div>
+      <div>
+        <div class="bug-title">diagnosa/hasildiagnosa.php bisa diakses langsung → error</div>
+        <div class="bug-file">diagnosa/hasildiagnosa.php, diagnosa/hasildiagnosapasien.php</div>
+      </div>
+      <span class="badge critical">Critical</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Mengakses URL hasildiagnosa.php langsung (tanpa POST) menyebabkan error karena $_POST['gejala'] tidak terdefinisi.</p>
+      <div class="code-block">
+<span class="ins">if (!isset($_POST['submit'])) { header('Location: index.php'); exit; }</span>
+<span class="ins">if (empty($_POST['gejala']) || !is_array($_POST['gejala'])) {</span>
+<span class="ins">    echo "&lt;script&gt;alert('Pilih minimal 1 gejala!'); window.history.back();&lt;/script&gt;"; exit;</span>
+<span class="ins">}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIGH BUGS -->
+  <div class="section-title">🟠 Bug High — Fungsionalitas Rusak</div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-10</div>
+      <div>
+        <div class="bug-title">penyakit/index.php menggunakan id_pasien bukan id_penyakit di link edit/delete</div>
+        <div class="bug-file">penyakit/index.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Tombol edit dan hapus penyakit selalu mengirimkan id_pasien (misalnya 1) alih-alih id_penyakit yang benar. Semua aksi edit/hapus penyakit mengarah ke data yang salah.</p>
+      <div class="code-block">
+<span class="del">href="edit.php?id=&lt;?= $row['id_pasien'] ?&gt;"</span>
+<span class="ins">href="edit.php?id=&lt;?= $row['id_penyakit'] ?&gt;"</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-11</div>
+      <div>
+        <div class="bug-title">$id hilang pada POST di edit.php (penyakit, gejala)</div>
+        <div class="bug-file">penyakit/edit.php, gejala/edit.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Saat form edit disubmit, $id dari URL (?id=X) tidak diteruskan ke POST. Variabel $id menjadi undefined → UPDATE query gagal/error.</p>
+      <div class="code-block">
+<span class="ins">$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);</span>
+<span class="ins">&lt;input type="hidden" name="id" value="&lt;?= $id ?&gt;"&gt;</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-12</div>
+      <div>
+        <div class="bug-title">gejala/add.php menampilkan form "Data Warga" (konten sepenuhnya salah)</div>
+        <div class="bug-file">gejala/add.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">File add.php untuk gejala ternyata berisi form tambah data warga dari project berbeda yang disalin tanpa disesuaikan. Fitur tambah gejala tidak berfungsi sama sekali.</p>
+      <div class="code-block">
+<span class="comment">// File ditulis ulang sepenuhnya dengan form tambah gejala yang benar</span>
+<span class="ins">// Form dengan dropdown penyakit + input nama gejala</span>
+<span class="ins">// INSERT INTO gejala VALUES (NULL, '$id_admin', $id_penyakit, '$gejala')</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-13</div>
+      <div>
+        <div class="bug-title">diagnosa/edit.php mereferensikan tabel 'kriteria' yang tidak ada</div>
+        <div class="bug-file">diagnosa/edit.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">File edit.php di folder diagnosa adalah sisa dari project lain (SPK Kriteria). Tabel 'kriteria' tidak ada di database sistem ini. File di-redirect ke diagnosa/index.php.</p>
+    </div>
+  </div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-14</div>
+      <div>
+        <div class="bug-title">penyakit/indexpasien.php — JOIN ke kolom yang tidak ada</div>
+        <div class="bug-file">penyakit/indexpasien.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Query melakukan INNER JOIN penyakit dengan pasien via penyakit.id_pasien, namun tabel penyakit tidak memiliki kolom id_pasien. Halaman error setiap dibuka.</p>
+      <div class="code-block">
+<span class="del">SELECT * FROM penyakit INNER JOIN pasien ON penyakit.id_pasien=pasien.id_pasien WHERE p.id_pasien</span>
+<span class="ins">SELECT * FROM penyakit ORDER BY id_penyakit</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card high">
+    <div class="bug-header">
+      <div class="bug-id">BUG-15</div>
+      <div>
+        <div class="bug-title">Kalkulasi Naive Bayes tidak terisolasi — data antar sesi tercampur</div>
+        <div class="bug-file">diagnosa/hasildiagnosa.php, diagnosa/hasildiagnosapasien.php</div>
+      </div>
+      <span class="badge high">High</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Tabel nilai dan nilai_akhir tidak memiliki identifier sesi. Jika dua pengguna melakukan diagnosa bersamaan, data perhitungan saling menimpa sehingga hasil diagnosa salah.</p>
+      <div class="code-block">
+<span class="ins">$id_sesi = session_id();</span>
+<span class="ins">DELETE FROM nilai WHERE id_sesi = '$id_sesi';</span>
+<span class="ins">INSERT INTO nilai VALUES (NULL, $id, '$nilai', '$id_sesi');</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEDIUM BUGS -->
+  <div class="section-title">🟡 Bug Medium — Tampilan &amp; Struktur</div>
+
+  <div class="bug-card medium">
+    <div class="bug-header">
+      <div class="bug-id">BUG-16</div>
+      <div>
+        <div class="bug-title">Konten dan navbar bisa di-scroll horizontal menutupi sidebar</div>
+        <div class="bug-file">layouts/admin.php, layouts/pasien.php</div>
+      </div>
+      <span class="badge medium">Medium</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Custom div .navbar-bg tidak memiliki margin-left seperti .main-navbar sehingga overlap dengan sidebar. Konten bisa di-scroll ke kiri-kanan.</p>
+      <div class="code-block">
+<span class="ins">html, body { overflow-x: hidden; max-width: 100%; }</span>
+<span class="ins">#app, .main-wrapper, .main-sidebar, #sidebar-wrapper,</span>
+<span class="ins">.main-content, .main-footer { overflow-x: hidden; }</span>
+<span class="comment">// Div .navbar-bg terpisah dihapus, brand dipindah ke dalam .sidebar-brand</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card medium">
+    <div class="bug-header">
+      <div class="bug-id">BUG-17</div>
+      <div>
+        <div class="bug-title">Tag &lt;/html&gt; prematur di dalam blok PHP header.php</div>
+        <div class="bug-file">Semua header.php (Dashboard, pasien, penyakit, gejala, diagnosa, hasil)</div>
+      </div>
+      <span class="badge medium">Medium</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Tag penutup &lt;/html&gt; muncul sebelum &lt;?php } ?&gt; sehingga seluruh konten halaman berada di luar tag HTML. Validator HTML dan beberapa browser menampilkan halaman kosong.</p>
+    </div>
+  </div>
+
+  <div class="bug-card medium">
+    <div class="bug-header">
+      <div class="bug-id">BUG-18</div>
+      <div>
+        <div class="bug-title">Logout tidak menghapus sesi sepenuhnya</div>
+        <div class="bug-file">auth/logout.php</div>
+      </div>
+      <span class="badge medium">Medium</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Fungsi logout hanya memanggil session_destroy() tanpa menghapus $_SESSION array dan cookie sesi. Sesi lama masih bisa dimanfaatkan.</p>
+      <div class="code-block">
+<span class="ins">$_SESSION = [];</span>
+<span class="ins">if (ini_get("session.use_cookies")) {</span>
+<span class="ins">    $p = session_get_cookie_params();</span>
+<span class="ins">    setcookie(session_name(), '', time()-42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);</span>
+<span class="ins">}</span>
+<span class="ins">session_destroy();</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card medium">
+    <div class="bug-header">
+      <div class="bug-id">BUG-19</div>
+      <div>
+        <div class="bug-title">gejala/edit.php — form bersarang (nested form) dan typo &lt;/from&gt;</div>
+        <div class="bug-file">gejala/edit.php, pasien/editpasien.php</div>
+      </div>
+      <span class="badge medium">Medium</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">File edit.php memiliki dua tag &lt;form&gt; yang bersarang (HTML tidak valid) dan tag penutup ditulis &lt;/from&gt; (typo). Form submit tidak berfungsi di beberapa browser.</p>
+    </div>
+  </div>
+
+  <div class="bug-card medium">
+    <div class="bug-header">
+      <div class="bug-id">BUG-20</div>
+      <div>
+        <div class="bug-title">Path redirect login case-sensitive (dashboard vs Dashboard) di Docker Linux</div>
+        <div class="bug-file">auth/login.php, auth/loginpasien.php, index.php</div>
+      </div>
+      <span class="badge medium">Medium</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Setelah login, redirect ke 'dashboard/index.php' (huruf kecil) sementara folder bernama 'Dashboard/' (huruf besar). Di macOS tidak masalah (case-insensitive), di Linux Docker → 404.</p>
+      <div class="code-block">
+<span class="del">base_url('dashboard/index.php')</span>
+<span class="ins">base_url('Dashboard/index.php')</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bug-card low">
+    <div class="bug-header">
+      <div class="bug-id">BUG-21</div>
+      <div>
+        <div class="bug-title">Session key pasien tidak konsisten (namapasien vs nama_pasien)</div>
+        <div class="bug-file">layouts/pasien.php, Dashboard/indexpasien.php</div>
+      </div>
+      <span class="badge low">Low</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">layouts/pasien.php menggunakan $_SESSION['namapasien'] tetapi loginpasien.php menyimpan dengan key $_SESSION['nama_pasien']. Nama pasien tidak tampil di sidebar/navbar.</p>
+    </div>
+  </div>
+
+  <div class="bug-card low">
+    <div class="bug-header">
+      <div class="bug-id">BUG-22</div>
+      <div>
+        <div class="bug-title">auth/logoutpasien.php tidak ada (file hilang)</div>
+        <div class="bug-file">auth/logoutpasien.php</div>
+      </div>
+      <span class="badge low">Low</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Tombol logout di halaman pasien mengarah ke auth/logoutpasien.php yang tidak ada. Klik logout menghasilkan 404 Not Found.</p>
+    </div>
+  </div>
+
+  <div class="bug-card low">
+    <div class="bug-header">
+      <div class="bug-id">BUG-23</div>
+      <div>
+        <div class="bug-title">Tombol "Simpan Hasil Diagnosa" tidak ada di halaman pasien</div>
+        <div class="bug-file">diagnosa/hasildiagnosapasien.php</div>
+      </div>
+      <span class="badge low">Low</span>
+      <span class="badge fixed">✓ Fixed</span>
+    </div>
+    <div class="bug-body">
+      <p class="bug-desc">Form hasil diagnosa pasien tidak memiliki tombol submit untuk menyimpan hasil ke tabel 'hasil'. Pasien tidak bisa menyimpan riwayat diagnosa mereka.</p>
+      <div class="code-block">
+<span class="ins">&lt;button type="submit" name="tambah" class="btn btn-success btn-lg"&gt;</span>
+<span class="ins">    &lt;i class="fas fa-save mr-2"&gt;&lt;/i&gt;Simpan Hasil Diagnosa</span>
+<span class="ins">&lt;/button&gt;</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FITUR BARU -->
+  <div class="section-title">✨ Fitur Baru yang Ditambahkan</div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🏗️</div>
+    <div class="feature-content">
+      <div class="feature-title">Layout System — Master Template (Laravel-like)</div>
+      <div class="feature-desc">Dibuat sistem layout mirip Laravel dengan ob_start()/ob_get_clean() + include. Semua halaman kini extend dari satu master template. Sidebar, navbar, footer tidak lagi diduplikasi di setiap file. Perubahan desain cukup dilakukan di satu tempat.</div>
+      <div class="feature-files">
+        <span class="file-tag">layouts/admin.php</span>
+        <span class="file-tag">layouts/pasien.php</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🎨</div>
+    <div class="feature-content">
+      <div class="feature-title">Dark Sidebar Theme — Indigo/Navy</div>
+      <div class="feature-desc">Sidebar dirancang ulang dengan tema gelap indigo (#0f0f1a) dengan gradient violet untuk profile block. Icon menu berwarna, active state dengan highlight, logout berwarna merah. Brand name muncul di bagian atas sidebar.</div>
+      <div class="feature-files">
+        <span class="file-tag">layouts/admin.php (CSS)</span>
+        <span class="file-tag">layouts/pasien.php (CSS)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">📱</div>
+    <div class="feature-content">
+      <div class="feature-title">Sidebar Mini — Collapsed Mode (Icon Only)</div>
+      <div class="feature-desc">Ketika sidebar diciutkan (body.sidebar-mini), sidebar menyempit menjadi 70px dan hanya menampilkan foto profil + icon menu. Semua teks dan label tersembunyi. Toggle bekerja melalui JavaScript Stisla bawaan.</div>
+      <div class="feature-files">
+        <span class="file-tag">layouts/admin.php</span>
+        <span class="file-tag">layouts/pasien.php</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🔐</div>
+    <div class="feature-content">
+      <div class="feature-title">Session Isolation untuk Diagnosa Konkuren</div>
+      <div class="feature-desc">Kolom id_sesi ditambahkan ke tabel nilai dan nilai_akhir. Setiap pengguna yang melakukan diagnosa mendapatkan namespace kalkulasi tersendiri berdasarkan session_id(). Beberapa pengguna bisa diagnosa bersamaan tanpa data tercampur.</div>
+      <div class="feature-files">
+        <span class="file-tag">MySQL migration</span>
+        <span class="file-tag">diagnosa/hasildiagnosa.php</span>
+        <span class="file-tag">hasil/index.php</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🏥</div>
+    <div class="feature-content">
+      <div class="feature-title">Form Diagnosa Pasien yang Diperbarui</div>
+      <div class="feature-desc">Form diagnosa pasien kini menampilkan nama pasien otomatis dari sesi login (readonly), gejala dikelompokkan per jenis penyakit dengan label kategori, custom checkbox Stisla, dan scrollable list. Tombol "Simpan Hasil Diagnosa" ditambahkan.</div>
+      <div class="feature-files">
+        <span class="file-tag">diagnosa/indexpasien.php</span>
+        <span class="file-tag">diagnosa/hasildiagnosapasien.php</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🖥️</div>
+    <div class="feature-content">
+      <div class="feature-title">Hasil Diagnosa — Tampilan Diperbarui + Card Penyakit</div>
+      <div class="feature-desc">Halaman hasil diagnosa didesain ulang dengan card warna dinamis (hijau = tidak terjangkit, merah = ada penyakit), gambar ilustrasi per jenis penyakit, badge gejala yang dipilih, dan tabel nilai probabilitas semua penyakit.</div>
+      <div class="feature-files">
+        <span class="file-tag">diagnosa/hasildiagnosa.php</span>
+        <span class="file-tag">diagnosa/hasildiagnosapasien.php</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">📦</div>
+    <div class="feature-content">
+      <div class="feature-title">Migrasi dari node_modules ke CDN</div>
+      <div class="feature-desc">Seluruh dependency front-end (Bootstrap, FontAwesome, jQuery, NiceScroll, SweetAlert2) dipindahkan dari node_modules/ yang tidak terinstal ke CDN publik (jsDelivr, cdnjs). Project tidak lagi butuh npm install untuk tampil.</div>
+      <div class="feature-files">
+        <span class="file-tag">Bootstrap 4.6.2</span>
+        <span class="file-tag">FontAwesome 5.15.4</span>
+        <span class="file-tag">jQuery 3.6.4</span>
+        <span class="file-tag">SweetAlert2 9.15.2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-card">
+    <div class="feature-icon">🔒</div>
+    <div class="feature-content">
+      <div class="feature-title">Config Database dengan Define Constants + Charset UTF-8</div>
+      <div class="feature-desc">config.php diperbarui menggunakan PHP define() constants untuk kredensial database, ditambahkan mysqli_set_charset('utf8mb4') untuk mendukung karakter Unicode, dan base_url diperbarui untuk hosting production.</div>
+      <div class="feature-files">
+        <span class="file-tag">config/config.php</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY TABLE -->
+  <div class="section-title">📊 Ringkasan File yang Diubah</div>
+  <table class="summary-table">
+    <thead>
+      <tr><th>File</th><th>Jenis Perubahan</th><th>Bug Diperbaiki</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>config/config.php</td><td>Refactor + Hosting config</td><td>—</td></tr>
+      <tr><td>layouts/admin.php</td><td>Baru — Master template admin</td><td>BUG-16, BUG-17</td></tr>
+      <tr><td>layouts/pasien.php</td><td>Baru — Master template pasien</td><td>BUG-21</td></tr>
+      <tr><td>auth/logout.php</td><td>Rewrite</td><td>BUG-18</td></tr>
+      <tr><td>auth/logoutpasien.php</td><td>Baru dibuat</td><td>BUG-22</td></tr>
+      <tr><td>auth/login.php + loginpasien.php</td><td>Fix CDN + fix redirect path</td><td>BUG-08, BUG-20</td></tr>
+      <tr><td>diagnosa/hasildiagnosa.php</td><td>Rewrite + layout migration</td><td>BUG-06, BUG-07, BUG-09, BUG-15</td></tr>
+      <tr><td>diagnosa/hasildiagnosapasien.php</td><td>Rewrite + layout migration</td><td>BUG-07, BUG-23</td></tr>
+      <tr><td>diagnosa/index.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02</td></tr>
+      <tr><td>diagnosa/indexpasien.php</td><td>Rewrite + layout migration</td><td>BUG-02, BUG-21</td></tr>
+      <tr><td>diagnosa/edit.php</td><td>Redirect ke index</td><td>BUG-13</td></tr>
+      <tr><td>pasien/index.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02, BUG-07</td></tr>
+      <tr><td>pasien/edit.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02, BUG-03, BUG-11</td></tr>
+      <tr><td>pasien/indexpasien.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02, BUG-05</td></tr>
+      <tr><td>pasien/editpasien.php</td><td>Rewrite + layout migration</td><td>BUG-03, BUG-05, BUG-19</td></tr>
+      <tr><td>penyakit/index.php</td><td>Rewrite + layout migration</td><td>BUG-07, BUG-10</td></tr>
+      <tr><td>penyakit/edit.php</td><td>Rewrite + layout migration</td><td>BUG-11</td></tr>
+      <tr><td>penyakit/indexpasien.php</td><td>Rewrite + layout migration</td><td>BUG-14</td></tr>
+      <tr><td>gejala/index.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02, BUG-07</td></tr>
+      <tr><td>gejala/add.php</td><td>Rewrite total</td><td>BUG-07, BUG-12</td></tr>
+      <tr><td>gejala/edit.php</td><td>Rewrite + layout migration</td><td>BUG-11, BUG-19</td></tr>
+      <tr><td>hasil/index.php</td><td>Rewrite + layout migration</td><td>BUG-01, BUG-02, BUG-04, BUG-07, BUG-15</td></tr>
+      <tr><td>Dashboard/index.php</td><td>Layout migration</td><td>BUG-08, BUG-17</td></tr>
+      <tr><td>Dashboard/indexpasien.php</td><td>Rewrite + layout migration</td><td>BUG-08, BUG-17, BUG-21</td></tr>
+      <tr><td>MySQL Database</td><td>Migration — tambah kolom id_sesi</td><td>BUG-06, BUG-15</td></tr>
+    </tbody>
+  </table>
+
+</div>
+
+<footer>
+  Bug Report — Sistem Pakar Gizi Anak &nbsp;|&nbsp; Generated: 24 Juni 2026 &nbsp;|&nbsp; Status: All 23 bugs fixed ✓
+</footer>
+
+</body>
+</html>

@@ -1,118 +1,92 @@
-<?php include_once('headerpasien.php');
-require_once "../config/config.php";
-?>
-
-
-<div class="main-content">
-    <section class="section">
-        <div class="section-header text-center">
-            <div class="col-lg-12 col-md-6 col-sm-6 col-12">
-                <h1>Halaman Pasien</h1><br>
-            </div>
-
-
-        </div>
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header">
-                    <h4>Updahte Data Pasien</h4>
-                    <div class="card-body" style="text-align: right;">
-                        <a class="btn btn-warning btn-action mr-1" href="indexpasien.php" data-toggle="tooltip" title="Kembali"><span>Kembali</span></a>
-                    </div>
-                </div>
-                <div class="container">
-                    <div class="row align-items-center">
-                        <div class="col">
-                            <div class="card-body">
-                                <?php
-                                $id = @$_GET['id'];
-                                $sql_user = mysqli_query($con, "SELECT * FROM pasien WHERE id_pasien = '$id'") or die(mysqli_error($con));
-                                $row = mysqli_fetch_array($sql_user)
-                                ?>
-                                <form action="" enctype="multipart/form-data" method="post">
-                                    <div class="form-group">
-                                        <div class="section-title mt-0">Nama Pasien</div>
-                                        <div class="input-group mb-2">
-                                            <input type="text" class="form-control" name="namapasien" required value="<?= $row['nama_pasien'] ?>">
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <div class="section-title mt-0">Jenis Kelamin</div>
-                                        <div class="input-group mb-2">
-                                            <select class="custom-select" name="jk" required>
-                                                <option value="<?= $row['jk'] ?>">Pilih</option>
-
-                                                <option value="Laki-Laki">Laki-Laki</option>
-                                                <option value="Perempuan">Perempuan</option>
-
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <div class="section-title mt-0">Usia</div>
-                                        <div class="input-group mb-2">
-                                            <input type="text" class="form-control" name="usia" required value="<?= $row['usia'] ?>">
-                                        </div>
-                                    </div>
-                                    <div class="form-group">
-                                        <div class="section-title mt-0">Username</div>
-                                        <div class="input-group mb-2">
-                                            <input type="text" class="form-control" name="username" required value="<?= $row['usernameuser'] ?>" required>
-                                        </div>
-                                    </div>
-                                    <div class=" form-group">
-                                        <div class="section-title mt-0">Password User</div>
-                                        <div class="input-group mb-2">
-                                            <input type="password" class="form-control" name="password" required value="<?= $row['password_user'] ?>">
-                                        </div>
-                                    </div>
-                                    <div class="card-footer text-right">
-                                        <button class="btn btn-primary mr-1" type="submit" name="submit">Simpan</button>
-                                        <button class="btn btn-danger" type="reset">Reset</button>
-                                    </div>
-                                    </from>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <script>
-            // Add the following code if you want the name of the file appear on select
-            $(".custom-file-input").on("change", function() {
-                var fileName = $(this).val().split("\\").pop();
-                $(this).siblings(".custom-file-label").addClass("selected").html(fileName);
-            });
-        </script>
-</div>
-</section>
 <?php
+require_once '../config/config.php';
+
+$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+if ($id === 0) { header('Location: indexpasien.php'); exit; }
+
+// Pastikan pasien hanya bisa edit datanya sendiri
+if ($id !== (int)$_SESSION['id_pasien']) { header('Location: indexpasien.php'); exit; }
+
 if (isset($_POST['submit'])) {
+    $namapasien = mysqli_real_escape_string($con, $_POST['namapasien']);
+    $jk         = mysqli_real_escape_string($con, $_POST['jk']);
+    $usia       = mysqli_real_escape_string($con, $_POST['usia']);
+    $username   = mysqli_real_escape_string($con, $_POST['username']);
 
-    $namapasien = $_POST['namapasien'];
-    $usia = $_POST['usia'];
-    $jk = $_POST['jk'];
-    $password = $_POST['password'];
-    $username = $_POST['username'];
+    if (!empty($_POST['password'])) {
+        $passHash = password_hash($_POST['password'], PASSWORD_BCRYPT);
+        $passEsc  = mysqli_real_escape_string($con, $passHash);
+        $passSQL  = ", password_user='$passEsc'";
+    } else {
+        $passSQL = '';
+    }
 
-    $update1 = mysqli_query($con, "UPDATE pasien set nama_pasien ='$namapasien', usernameuser='$username', jk='$jk', usia='$usia', password_user='$password' WHERE id_pasien = '$id'") or die(mysqli_error($con));
+    mysqli_query($con, "UPDATE pasien SET nama_pasien='$namapasien', usernameuser='$username', jk='$jk', usia='$usia' $passSQL WHERE id_pasien = $id") or die(mysqli_error($con));
 
-
-    echo "<script type='text/javascript'>
-    setTimeout(function () { 
-        swal({ 
-            title: 'Suksess', 
-            text: 'Data Berhasil Diupdate $namapasien', 
-            type: 'success',
-             timer: 3000,
-              showConfirmButton: false });
-    },10);  
-    window.setTimeout(function(){ 
-      window.location.replace('indexpasien.php');
-    } ,3000); 
+    echo "<script>
+        setTimeout(function(){ swal({ title:'Berhasil', text:'Data berhasil diupdate', type:'success', timer:2000, showConfirmButton:false }); }, 10);
+        setTimeout(function(){ window.location.replace('indexpasien.php'); }, 2000);
     </script>";
 }
 
+$sql_user = mysqli_query($con, "SELECT * FROM pasien WHERE id_pasien = $id");
+$row = mysqli_fetch_assoc($sql_user);
 
+$pageTitle = 'Edit Profil';
+ob_start();
 ?>
-<?php include_once('footer.php'); ?>
+<section class="section">
+    <div class="section-header">
+        <h1>Edit Profil</h1>
+        <div class="section-header-back">
+            <a href="indexpasien.php" class="btn btn-icon"><i class="fas fa-arrow-left"></i></a>
+        </div>
+    </div>
+    <div class="section-body">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-12">
+                <div class="card">
+                    <div class="card-header"><h4>Form Edit Profil</h4></div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <input type="hidden" name="id" value="<?= $id ?>">
+                            <div class="form-group">
+                                <label>Nama Pasien</label>
+                                <input type="text" class="form-control" name="namapasien" required value="<?= htmlspecialchars($row['nama_pasien'], ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label>Jenis Kelamin</label>
+                                <select class="form-control" name="jk" required>
+                                    <option value="Laki-Laki" <?= $row['jk']==='Laki-Laki' ? 'selected' : '' ?>>Laki-Laki</option>
+                                    <option value="Perempuan" <?= $row['jk']==='Perempuan' ? 'selected' : '' ?>>Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Usia</label>
+                                <input type="text" class="form-control" name="usia" required value="<?= htmlspecialchars($row['usia'], ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label>Username</label>
+                                <input type="text" class="form-control" name="username" required value="<?= htmlspecialchars($row['usernameuser'], ENT_QUOTES, 'UTF-8') ?>">
+                            </div>
+                            <div class="form-group">
+                                <label>Password Baru <small class="text-muted">(kosongkan jika tidak ingin mengubah)</small></label>
+                                <input type="password" class="form-control" name="password" placeholder="Password baru...">
+                            </div>
+                            <div class="card-footer text-right px-0 pb-0 border-0 bg-transparent">
+                                <button type="submit" name="submit" class="btn btn-primary">
+                                    <i class="fas fa-save mr-1"></i> Simpan
+                                </button>
+                                <a href="indexpasien.php" class="btn btn-secondary ml-2">Batal</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<?php
+$content = ob_get_clean();
+include '../layouts/pasien.php';
+?>

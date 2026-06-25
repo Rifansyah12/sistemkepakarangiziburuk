@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Sistem Pakar Diagnosa Gizi Buruk — Metode Naive Bayes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Times+New+Roman&family=Georgia&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Georgia', 'Times New Roman', serif; font-size: 12pt; background: #f5f5f5; color: #1a1a1a; line-height: 1.8; }
+  .page { max-width: 210mm; margin: 0 auto; background: white; padding: 25mm 25mm 25mm 30mm; box-shadow: 0 0 20px rgba(0,0,0,0.15); }
+  h1.judul { font-size: 16pt; text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px; }
+  h2.sub-judul { font-size: 13pt; text-align: center; font-weight: normal; margin-bottom: 4px; }
+  .penulis { font-size: 11pt; text-align: center; margin: 8px 0 2px; }
+  .instansi { font-size: 10pt; text-align: center; color: #444; margin-bottom: 4px; }
+  .email { font-size: 10pt; text-align: center; color: #1a56db; margin-bottom: 16px; }
+  .divider { border: none; border-top: 2px solid #1e3a8a; margin: 12px 0; }
+  .divider-thin { border: none; border-top: 1px solid #ccc; margin: 10px 0; }
+  .abstrak-box { background: #f8f9ff; border-left: 4px solid #1e3a8a; padding: 14px 16px; margin: 14px 0; font-size: 11pt; }
+  .abstrak-box strong { font-size: 11pt; display: block; margin-bottom: 6px; }
+  .keywords { font-size: 10.5pt; margin-top: 8px; }
+  .keywords em { font-style: italic; }
+  h2.section { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 22px 0 8px; border-bottom: 1.5px solid #1e3a8a; padding-bottom: 4px; }
+  h3.subsection { font-size: 12pt; font-weight: bold; margin: 14px 0 6px; }
+  h4.subsubsection { font-size: 11.5pt; font-weight: bold; margin: 10px 0 4px; color: #1e3a8a; }
+  p { text-align: justify; margin-bottom: 8px; }
+  .formula-box { background: #f0f4ff; border: 1px solid #c0cef0; border-radius: 6px; padding: 14px 20px; margin: 14px 0; text-align: center; }
+  .formula { font-size: 14pt; font-style: italic; font-family: 'Georgia', serif; }
+  .formula-desc { font-size: 10.5pt; color: #333; margin-top: 10px; text-align: left; }
+  .formula-desc table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .formula-desc td { padding: 2px 8px; vertical-align: top; }
+  .formula-desc td:first-child { font-style: italic; font-weight: bold; width: 30px; white-space: nowrap; }
+  table.data-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 10.5pt; }
+  table.data-table th { background: #1e3a8a; color: white; padding: 7px 10px; text-align: left; }
+  table.data-table td { padding: 6px 10px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+  table.data-table tr:nth-child(even) td { background: #f5f8ff; }
+  table.data-table tr:hover td { background: #eef2ff; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0; }
+  .step-list { counter-reset: step; margin: 10px 0; }
+  .step-list li { counter-increment: step; list-style: none; padding: 6px 0 6px 36px; position: relative; border-bottom: 1px dotted #ddd; }
+  .step-list li::before { content: counter(step); position: absolute; left: 0; top: 6px; background: #1e3a8a; color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10pt; font-weight: bold; }
+  ul.bullet { padding-left: 20px; margin: 8px 0; }
+  ul.bullet li { margin-bottom: 4px; }
+  .note-box { background: #fff9e6; border-left: 4px solid #f59e0b; padding: 10px 14px; margin: 10px 0; font-size: 10.5pt; }
+  .calc-example { background: #f0fff4; border: 1px solid #86efac; border-radius: 6px; padding: 14px; margin: 12px 0; font-size: 10.5pt; }
+  .calc-example h4 { color: #166534; margin-bottom: 8px; }
+  .calc-step { background: white; border: 1px solid #d1fae5; border-radius: 4px; padding: 8px 12px; margin: 6px 0; font-family: monospace; font-size: 10.5pt; }
+  .highlight { background: #fef3c7; padding: 2px 6px; border-radius: 3px; font-weight: bold; }
+  .ref-list { padding-left: 0; list-style: none; }
+  .ref-list li { padding: 4px 0 4px 36px; text-indent: -36px; font-size: 10.5pt; margin-bottom: 4px; }
+  .page-num { text-align: center; color: #888; font-size: 10pt; margin-top: 30px; padding-top: 10px; border-top: 1px solid #ddd; }
+  .flowchart { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 16px 0; }
+  .flow-box { background: #1e3a8a; color: white; padding: 10px 30px; border-radius: 6px; font-size: 11pt; text-align: center; min-width: 220px; }
+  .flow-box.diamond { background: #0e7490; clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); padding: 24px 40px; }
+  .flow-box.round { background: #065f46; border-radius: 30px; }
+  .flow-arrow { font-size: 20pt; color: #1e3a8a; line-height: 1; }
+  @media print {
+    body { background: white; }
+    .page { box-shadow: none; padding: 20mm 20mm 20mm 25mm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <h1 class="judul">Sistem Pakar Diagnosa Gizi Buruk Pada Balita</h1>
+  <h2 class="sub-judul">Menggunakan Metode Naive Bayes dengan M-Estimate</h2>
+  <hr class="divider">
+  <p class="penulis"><strong>Fenry Copratama</strong></p>
+  <p class="instansi">Program Studi Teknik Informatika</p>
+  <p class="email">faiqulhikam7@gmail.com</p>
+  <hr class="divider">
+
+  <!-- ABSTRAK -->
+  <div class="abstrak-box">
+    <strong>ABSTRAK</strong>
+    Gizi buruk merupakan permasalahan kesehatan serius yang masih menjadi tantangan di Indonesia, khususnya pada anak balita. Keterlambatan dalam mendiagnosa jenis gizi buruk dapat memperburuk kondisi kesehatan anak. Penelitian ini membangun sebuah sistem pakar berbasis web yang mampu mendiagnosa jenis gizi buruk pada balita berdasarkan gejala-gejala yang dialami menggunakan metode Naive Bayes dengan pendekatan M-Estimate. Sistem ini mengklasifikasikan tiga jenis gizi buruk, yaitu Kwashiorkor, Marasmik-Kwashiorkor, dan Marasmus berdasarkan 28 gejala klinis yang dikumpulkan dari referensi medis. Hasil pengujian menunjukkan bahwa sistem mampu memberikan rekomendasi diagnosa dengan menghitung nilai probabilitas tertinggi dari setiap jenis penyakit. Sistem dibangun menggunakan PHP 8.2, MySQL, dan framework template Stisla dengan arsitektur MVC sederhana berbasis layout.
+    <div class="keywords"><strong>Kata Kunci:</strong> <em>Sistem Pakar, Naive Bayes, M-Estimate, Gizi Buruk, Balita, Kwashiorkor, Marasmus, PHP</em></div>
+  </div>
+
+  <div class="abstrak-box" style="background:#f8fff8; border-left-color:#16a34a;">
+    <strong>ABSTRACT</strong>
+    Malnutrition remains a serious health problem in Indonesia, especially among children under five years of age. Delays in diagnosing the type of malnutrition can worsen a child's health condition. This research builds a web-based expert system capable of diagnosing malnutrition in toddlers based on experienced symptoms using the Naive Bayes method with M-Estimate approach. The system classifies three types of malnutrition: Kwashiorkor, Marasmic-Kwashiorkor, and Marasmus based on 28 clinical symptoms collected from medical references. Test results show that the system can provide diagnostic recommendations by calculating the highest probability value for each disease type.
+    <div class="keywords"><strong>Keywords:</strong> <em>Expert System, Naive Bayes, M-Estimate, Malnutrition, Toddler, Kwashiorkor, Marasmus, PHP</em></div>
+  </div>
+
+  <!-- 1. PENDAHULUAN -->
+  <h2 class="section">1. Pendahuluan</h2>
+  <p>Gizi buruk (severe malnutrition) adalah kondisi kekurangan asupan zat gizi yang berat, ditandai dengan berat dan tinggi badan jauh di bawah rata-rata usia yang seharusnya. Menurut data Kementerian Kesehatan Republik Indonesia, prevalensi gizi buruk pada balita masih menjadi perhatian serius dalam program kesehatan nasional. Deteksi dini dan diagnosa yang tepat sangat penting untuk menentukan penanganan yang sesuai.</p>
+  <p>Sistem pakar (expert system) merupakan cabang kecerdasan buatan yang dirancang untuk meniru kemampuan pengambilan keputusan seorang ahli (expert) dalam domain tertentu. Dengan memanfaatkan sistem pakar berbasis komputer, proses diagnosa dapat dilakukan lebih cepat, konsisten, dan dapat diakses kapan saja oleh tenaga kesehatan maupun masyarakat umum.</p>
+  <p>Metode Naive Bayes dipilih karena kesederhanaannya, kemampuannya bekerja dengan dataset kecil, dan performa yang baik dalam klasifikasi berbasis probabilitas. Pendekatan M-Estimate digunakan untuk mengatasi masalah zero-probability ketika suatu gejala tidak pernah muncul dalam data pelatihan untuk kelas tertentu.</p>
+
+  <h3 class="subsection">1.1 Rumusan Masalah</h3>
+  <ul class="bullet">
+    <li>Bagaimana membangun sistem pakar yang dapat mendiagnosa jenis gizi buruk pada balita secara akurat?</li>
+    <li>Bagaimana menerapkan metode Naive Bayes dengan M-Estimate dalam proses diagnosa gizi buruk?</li>
+    <li>Bagaimana merancang antarmuka sistem yang mudah digunakan oleh tenaga kesehatan dan pasien?</li>
+  </ul>
+
+  <h3 class="subsection">1.2 Tujuan</h3>
+  <ul class="bullet">
+    <li>Membangun sistem pakar berbasis web untuk diagnosa gizi buruk pada balita</li>
+    <li>Mengimplementasikan algoritma Naive Bayes dengan pendekatan M-Estimate</li>
+    <li>Menyediakan antarmuka yang terpisah untuk administrator (dokter) dan pasien</li>
+    <li>Menyimpan dan mengelola riwayat hasil diagnosa pasien</li>
+  </ul>
+
+  <!-- 2. TINJAUAN PUSTAKA -->
+  <h2 class="section">2. Tinjauan Pustaka</h2>
+
+  <h3 class="subsection">2.1 Sistem Pakar</h3>
+  <p>Sistem pakar adalah program komputer yang meniru penalaran dan pengetahuan seorang pakar manusia untuk memecahkan masalah dalam domain yang spesifik (Jackson, 1998). Komponen utama sistem pakar terdiri dari: (1) <em>Knowledge Base</em> — basis pengetahuan yang menyimpan fakta dan aturan; (2) <em>Inference Engine</em> — mesin inferensi yang memproses pengetahuan untuk menghasilkan kesimpulan; (3) <em>User Interface</em> — antarmuka pengguna untuk interaksi dengan sistem.</p>
+
+  <h3 class="subsection">2.2 Gizi Buruk pada Balita</h3>
+  <p>Gizi buruk pada balita diklasifikasikan ke dalam tiga jenis utama berdasarkan manifestasi klinisnya:</p>
+  <table class="data-table">
+    <thead>
+      <tr><th>Jenis Penyakit</th><th>Karakteristik Utama</th><th>Penyebab Dominan</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Kwashiorkor</strong></td>
+        <td>Edema (bengkak), rambut tipis dan rapuh, wajah membulat dan sembab, perubahan warna kulit</td>
+        <td>Defisiensi protein dengan kalori yang relatif cukup</td>
+      </tr>
+      <tr>
+        <td><strong>Marasmik-Kwashiorkor</strong></td>
+        <td>Kombinasi gejala marasmus dan kwashiorkor, sangat kurus disertai edema</td>
+        <td>Defisiensi berat protein dan kalori secara bersamaan</td>
+      </tr>
+      <tr>
+        <td><strong>Marasmus</strong></td>
+        <td>Sangat kurus, kulit keriput, perut cekung, wajah seperti orang tua</td>
+        <td>Defisiensi kalori dan semua zat gizi secara menyeluruh</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsection">2.3 Metode Naive Bayes</h3>
+  <p>Naive Bayes adalah algoritma klasifikasi probabilistik yang didasarkan pada Teorema Bayes dengan asumsi independensi antar fitur (atribut). Teorema Bayes menyatakan bahwa:</p>
+  <div class="formula-box">
+    <div class="formula">P(H | E) = P(E | H) × P(H) / P(E)</div>
+    <div class="formula-desc">
+      <table>
+        <tr><td>P(H|E)</td><td>= Probabilitas hipotesis H benar jika bukti E teramati (posterior)</td></tr>
+        <tr><td>P(E|H)</td><td>= Probabilitas teramati bukti E jika hipotesis H benar (likelihood)</td></tr>
+        <tr><td>P(H)</td><td>= Probabilitas awal hipotesis H sebelum bukti diamati (prior)</td></tr>
+        <tr><td>P(E)</td><td>= Probabilitas teramatinya bukti E (evidence)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <p>Dalam klasifikasi multi-kelas dengan banyak fitur, formula Naive Bayes diperluas menjadi:</p>
+  <div class="formula-box">
+    <div class="formula">P(Cₖ | x₁, x₂, ..., xₙ) ∝ P(Cₖ) × ∏ᵢ P(xᵢ | Cₖ)</div>
+    <div class="formula-desc">
+      <table>
+        <tr><td>Cₖ</td><td>= Kelas ke-k (jenis penyakit)</td></tr>
+        <tr><td>xᵢ</td><td>= Fitur ke-i (gejala ke-i)</td></tr>
+        <tr><td>P(Cₖ)</td><td>= Probabilitas prior kelas Cₖ</td></tr>
+        <tr><td>∏ᵢ P(xᵢ|Cₖ)</td><td>= Perkalian probabilitas kondisional setiap gejala terhadap penyakit</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3 class="subsection">2.4 M-Estimate (Laplace Smoothing yang Diperumum)</h3>
+  <p>Salah satu masalah klasik pada Naive Bayes adalah <em>zero-frequency problem</em> — ketika suatu kombinasi gejala-penyakit tidak pernah muncul dalam data pelatihan, probabilitasnya menjadi 0 dan mengakibatkan seluruh perkalian bernilai 0. M-Estimate adalah solusi yang lebih general dari Laplace smoothing untuk mengatasi masalah ini.</p>
+
+  <p>Formula M-Estimate untuk menghitung probabilitas kondisional adalah:</p>
+  <div class="formula-box">
+    <div class="formula">P(xᵢ | Cₖ) = (nc + m × p) / (n + m)</div>
+    <div class="formula-desc">
+      <table>
+        <tr><td><em>nc</em></td><td>= Jumlah kasus dengan gejala xᵢ pada penyakit Cₖ (0 jika tidak ada, 1 jika ada)</td></tr>
+        <tr><td><em>n</em></td><td>= Total jumlah kasus pelatihan untuk penyakit Cₖ (dalam implementasi ini = m + 1)</td></tr>
+        <tr><td><em>m</em></td><td>= Parameter ekivalen sampel = total jumlah gejala dalam sistem (28)</td></tr>
+        <tr><td><em>p</em></td><td>= Probabilitas prior setiap gejala = 1 / jumlah_penyakit</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. METODOLOGI -->
+  <h2 class="section">3. Metodologi Penelitian</h2>
+
+  <h3 class="subsection">3.1 Metode Pengembangan Sistem</h3>
+  <p>Sistem dikembangkan menggunakan pendekatan <em>waterfall</em> yang terdiri dari tahap analisis kebutuhan, perancangan, implementasi, pengujian, dan pemeliharaan. Teknologi yang digunakan adalah:</p>
+  <table class="data-table">
+    <thead><tr><th>Komponen</th><th>Teknologi</th><th>Versi</th></tr></thead>
+    <tbody>
+      <tr><td>Bahasa Pemrograman</td><td>PHP</td><td>8.2</td></tr>
+      <tr><td>Database</td><td>MySQL</td><td>8.0</td></tr>
+      <tr><td>Web Server</td><td>Apache (via Docker)</td><td>2.4</td></tr>
+      <tr><td>CSS Framework</td><td>Bootstrap</td><td>4.6.2</td></tr>
+      <tr><td>Icon Library</td><td>Font Awesome</td><td>5.15.4</td></tr>
+      <tr><td>JavaScript</td><td>jQuery + SweetAlert2</td><td>3.6.4 / 9.15.2</td></tr>
+      <tr><td>Template Admin</td><td>Stisla Dashboard Template</td><td>—</td></tr>
+      <tr><td>Containerization</td><td>Docker & Docker Compose</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsection">3.2 Arsitektur Sistem</h3>
+  <p>Sistem menggunakan arsitektur berbasis layout (mirip MVC) dengan dua master template:</p>
+  <ul class="bullet">
+    <li><strong>layouts/admin.php</strong> — Master template untuk halaman administrator (dokter/admin)</li>
+    <li><strong>layouts/pasien.php</strong> — Master template untuk halaman pasien</li>
+  </ul>
+  <p>Setiap halaman PHP menggunakan pola <em>output buffering</em> untuk meng-inject konten ke dalam master template, mirip dengan mekanisme <code>@extends</code> dan <code>@section</code> pada framework Laravel.</p>
+
+  <h3 class="subsection">3.3 Struktur Database</h3>
+  <table class="data-table">
+    <thead><tr><th>Tabel</th><th>Kolom Utama</th><th>Fungsi</th></tr></thead>
+    <tbody>
+      <tr><td><strong>admin</strong></td><td>id_admin, username, password</td><td>Data login administrator</td></tr>
+      <tr><td><strong>pasien</strong></td><td>id_pasien, id_admin, nama_pasien, usernameuser, jk, usia, password_user</td><td>Data pasien</td></tr>
+      <tr><td><strong>penyakit</strong></td><td>id_penyakit, id_pasien, nama_penyakit, solusi</td><td>Master data jenis gizi buruk</td></tr>
+      <tr><td><strong>gejala</strong></td><td>id_gejala, id_admin, id_penyakit, nama_gejala</td><td>Master data gejala per penyakit</td></tr>
+      <tr><td><strong>nilai</strong></td><td>id_nilai, id_penyakit, nilai, id_sesi</td><td>Nilai probabilitas kondisional per gejala per sesi</td></tr>
+      <tr><td><strong>nilai_akhir</strong></td><td>id_nilaiakhir, id_penyakit, nilai_akhir, id_sesi</td><td>Nilai akhir probabilitas per penyakit per sesi</td></tr>
+      <tr><td><strong>hasil</strong></td><td>id_hasil, id_penyakit, nama_pasien, jk, penyakit</td><td>Riwayat hasil diagnosa tersimpan</td></tr>
+    </tbody>
+  </table>
+  <div class="note-box">Kolom <strong>id_sesi</strong> pada tabel <em>nilai</em> dan <em>nilai_akhir</em> ditambahkan untuk mendukung isolasi sesi — sehingga beberapa pengguna dapat melakukan diagnosa secara bersamaan tanpa saling menimpa data perhitungan.</div>
+
+  <!-- 4. IMPLEMENTASI NAIVE BAYES -->
+  <h2 class="section">4. Implementasi Algoritma</h2>
+
+  <h3 class="subsection">4.1 Alur Proses Diagnosa</h3>
+  <ol class="step-list">
+    <li>Pengguna memilih gejala-gejala yang dialami pasien melalui form diagnosa</li>
+    <li>Sistem menghapus data nilai sesi sebelumnya untuk pengguna yang sama</li>
+    <li>Sistem mengambil seluruh data penyakit (3 penyakit) dan total gejala (28 gejala)</li>
+    <li>Untuk setiap penyakit dan setiap gejala yang dipilih, sistem menghitung nilai probabilitas kondisional menggunakan formula M-Estimate</li>
+    <li>Nilai probabilitas semua gejala untuk satu penyakit dikalikan, kemudian dikalikan dengan probabilitas prior</li>
+    <li>Penyakit dengan nilai akhir tertinggi ditetapkan sebagai hasil diagnosa</li>
+    <li>Hasil ditampilkan beserta solusi/penanganan yang direkomendasikan</li>
+    <li>Admin/pasien dapat menyimpan hasil diagnosa ke tabel <em>hasil</em></li>
+  </ol>
+
+  <h3 class="subsection">4.2 Inisialisasi Parameter</h3>
+  <div class="formula-box">
+    <div class="formula">P(Cₖ) = p = 1 / |C| = 1/3 ≈ 0.3333</div>
+    <div class="formula-desc">|C| = jumlah jenis penyakit = 3</div>
+  </div>
+  <div class="formula-box">
+    <div class="formula">m = total gejala = 28</div>
+    <div class="formula-desc">Diambil secara dinamis dari COUNT(*) tabel gejala</div>
+  </div>
+  <div class="formula-box">
+    <div class="formula">mp = m × p = 28 × (1/3) ≈ 9.33 → round → 9</div>
+    <div class="formula-desc">Nilai mp digunakan sebagai konstanta smoothing</div>
+  </div>
+
+  <h3 class="subsection">4.3 Perhitungan Nilai Per Gejala (M-Estimate)</h3>
+  <p>Untuk setiap gejala xᵢ yang dipilih, terhadap penyakit Cₖ:</p>
+  <div class="formula-box">
+    <div class="formula">P(xᵢ | Cₖ) = (round(mp) + nc) / (m + 1)</div>
+    <div class="formula-desc">
+      <table>
+        <tr><td>nc = 1</td><td>jika gejala xᵢ termasuk dalam daftar gejala penyakit Cₖ</td></tr>
+        <tr><td>nc = 0</td><td>jika gejala xᵢ tidak termasuk dalam daftar gejala penyakit Cₖ</td></tr>
+        <tr><td>m + 1 = 29</td><td>penyebut (denominator)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3 class="subsection">4.4 Perhitungan Nilai Akhir</h3>
+  <div class="formula-box">
+    <div class="formula">P(Cₖ | x₁, x₂, ..., xₙ) = P(Cₖ) × ∏ᵢ P(xᵢ | Cₖ)</div>
+  </div>
+  <p>Penyakit dengan nilai P(Cₖ | x₁,...,xₙ) terbesar adalah hasil diagnosa:</p>
+  <div class="formula-box">
+    <div class="formula">Diagnosa = argmax_k [ P(Cₖ) × ∏ᵢ P(xᵢ | Cₖ) ]</div>
+  </div>
+
+  <h3 class="subsection">4.5 Contoh Perhitungan Manual</h3>
+  <div class="calc-example">
+    <h4>Contoh: Pasien dengan gejala "bengkak seluruh tubuh" dan "rambut terlihat tipis"</h4>
+    <p><strong>Parameter:</strong> |C| = 3, m = 28, p = 1/3, mp = round(28 × 1/3) = round(9.33) = 9</p>
+    <br>
+    <p><strong>Penyakit C₁ = Kwashiorkor</strong> (memiliki kedua gejala tersebut)</p>
+    <div class="calc-step">P("bengkak seluruh tubuh" | Kwashiorkor) = (9 + 1) / (28 + 1) = 10/29 ≈ 0.3448</div>
+    <div class="calc-step">P("rambut terlihat tipis" | Kwashiorkor) = (9 + 1) / (28 + 1) = 10/29 ≈ 0.3448</div>
+    <div class="calc-step">Nilai akhir C₁ = (1/3) × 0.3448 × 0.3448 = <span class="highlight">0.03968</span></div>
+    <br>
+    <p><strong>Penyakit C₂ = Marasmik-Kwashiorkor</strong> (tidak memiliki kedua gejala tersebut)</p>
+    <div class="calc-step">P("bengkak seluruh tubuh" | Marasmik-Kwarshiorkor) = (9 + 0) / (28 + 1) = 9/29 ≈ 0.3103</div>
+    <div class="calc-step">P("rambut terlihat tipis" | Marasmik-Kwarshiorkor) = (9 + 0) / (28 + 1) = 9/29 ≈ 0.3103</div>
+    <div class="calc-step">Nilai akhir C₂ = (1/3) × 0.3103 × 0.3103 = <span class="highlight">0.03211</span></div>
+    <br>
+    <p><strong>Penyakit C₃ = Marasmus</strong> (tidak memiliki "bengkak seluruh tubuh", memiliki "rambut terlihat tipis" sebagai varian)</p>
+    <div class="calc-step">P("bengkak seluruh tubuh" | Marasmus) = (9 + 0) / (28 + 1) = 9/29 ≈ 0.3103</div>
+    <div class="calc-step">P("rambut terlihat tipis" | Marasmus) = (9 + 0) / (28 + 1) = 9/29 ≈ 0.3103</div>
+    <div class="calc-step">Nilai akhir C₃ = (1/3) × 0.3103 × 0.3103 = <span class="highlight">0.03211</span></div>
+    <br>
+    <p><strong>Hasil:</strong> Nilai tertinggi adalah C₁ (Kwashiorkor) = 0.03968 → <span class="highlight">Diagnosa: Kwashiorkor</span></p>
+  </div>
+
+  <!-- 5. FITUR SISTEM -->
+  <h2 class="section">5. Fitur Sistem</h2>
+
+  <h3 class="subsection">5.1 Modul Administrator</h3>
+  <table class="data-table">
+    <thead><tr><th>Halaman</th><th>Fungsi</th></tr></thead>
+    <tbody>
+      <tr><td>Dashboard</td><td>Statistik total pasien, penyakit, gejala, dan hasil diagnosa</td></tr>
+      <tr><td>Data Pasien</td><td>CRUD (tambah, lihat, edit, hapus) data pasien dengan enkripsi password bcrypt</td></tr>
+      <tr><td>Data Penyakit</td><td>CRUD data jenis gizi buruk beserta solusi penanganan</td></tr>
+      <tr><td>Data Gejala</td><td>CRUD data gejala yang dikelompokkan per jenis penyakit</td></tr>
+      <tr><td>Input Diagnosa</td><td>Form pemilihan gejala pasien dan proses kalkulasi Naive Bayes</td></tr>
+      <tr><td>Hasil Diagnosa</td><td>Riwayat semua hasil diagnosa yang tersimpan</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsection">5.2 Modul Pasien</h3>
+  <table class="data-table">
+    <thead><tr><th>Halaman</th><th>Fungsi</th></tr></thead>
+    <tbody>
+      <tr><td>Dashboard Pasien</td><td>Halaman sambutan dengan informasi tentang sistem</td></tr>
+      <tr><td>Input Diagnosa</td><td>Form diagnosa mandiri — pasien memilih gejala sendiri, nama otomatis dari sesi login</td></tr>
+      <tr><td>Profil</td><td>Melihat dan mengedit data diri (tanpa bisa melihat data pasien lain)</td></tr>
+    </tbody>
+  </table>
+
+  <h3 class="subsection">5.3 Keamanan Sistem</h3>
+  <ul class="bullet">
+    <li><strong>Autentikasi</strong>: Sistem login terpisah untuk admin dan pasien menggunakan session PHP</li>
+    <li><strong>Enkripsi Password</strong>: Menggunakan <code>password_hash()</code> dengan algoritma BCRYPT</li>
+    <li><strong>SQL Injection Prevention</strong>: <code>mysqli_real_escape_string()</code> dan integer casting pada semua input</li>
+    <li><strong>XSS Prevention</strong>: <code>htmlspecialchars(ENT_QUOTES, UTF-8)</code> pada semua output</li>
+    <li><strong>Authorization</strong>: Pasien hanya dapat mengakses dan mengubah data miliknya sendiri</li>
+    <li><strong>Session Isolation</strong>: Kolom <code>id_sesi</code> memastikan data kalkulasi tidak tercampur antar pengguna</li>
+  </ul>
+
+  <!-- 6. DAFTAR GEJALA -->
+  <h2 class="section">6. Basis Pengetahuan Gejala</h2>
+  <p>Sistem menggunakan 28 gejala klinis yang dibagi ke dalam tiga kategori penyakit:</p>
+
+  <div class="two-col">
+    <div>
+      <h4 class="subsubsection">Kwashiorkor (10 Gejala)</h4>
+      <table class="data-table">
+        <thead><tr><th>No</th><th>Gejala</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Bengkak seluruh tubuh</td></tr>
+          <tr><td>2</td><td>Rambut terlihat tipis</td></tr>
+          <tr><td>3</td><td>Wajah membulat dan sembab</td></tr>
+          <tr><td>4</td><td>Pembesaran hati</td></tr>
+          <tr><td>5</td><td>Susah makan</td></tr>
+          <tr><td>6</td><td>Otot mengecil</td></tr>
+          <tr><td>7</td><td>Kelainan kulit</td></tr>
+          <tr><td>8</td><td>Anemia</td></tr>
+          <tr><td>9</td><td>Mata sayu</td></tr>
+          <tr><td>10</td><td>Cengeng dan mudah rewel</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h4 class="subsubsection">Marasmik-Kwashiorkor (5 Gejala)</h4>
+      <table class="data-table">
+        <thead><tr><th>No</th><th>Gejala</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Usus tampak membulat</td></tr>
+          <tr><td>2</td><td>Sangat kurus dan wajah membulat</td></tr>
+          <tr><td>3</td><td>Perut mencekung dan otot mengecil</td></tr>
+          <tr><td>4</td><td>Kulit keriput terjadi kelainan kulit</td></tr>
+          <tr><td>5</td><td>Pengurangan lemak bawah kulit seperti marasmus</td></tr>
+        </tbody>
+      </table>
+      <br>
+      <h4 class="subsubsection">Marasmus (13 Gejala)</h4>
+      <table class="data-table">
+        <thead><tr><th>No</th><th>Gejala</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Rambut terlihat tipis dan mudah dicabut</td></tr>
+          <tr><td>2</td><td>Susah buang air besar</td></tr>
+          <tr><td>3</td><td>Mudah terjangkit penyakit</td></tr>
+          <tr><td>4</td><td>Bentuk fisik berubah</td></tr>
+          <tr><td>5</td><td>Sangat kurus</td></tr>
+          <tr><td>6</td><td>Wajah seperti orang tua</td></tr>
+          <tr><td>7</td><td>Perut cekung</td></tr>
+          <tr><td>8</td><td>Kulit kering</td></tr>
+          <tr><td>9</td><td>Cengeng dan mudah rewel</td></tr>
+          <tr><td>10</td><td>Bagian pantat tampak seperti celana longgar</td></tr>
+          <tr><td>11</td><td>Berat badan hanya sekitar 60% dari seharusnya</td></tr>
+          <tr><td>12</td><td>Otot mengecil</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 7. KESIMPULAN -->
+  <h2 class="section">7. Kesimpulan</h2>
+  <p>Sistem pakar diagnosa gizi buruk pada balita menggunakan metode Naive Bayes dengan M-Estimate berhasil dibangun dan diimplementasikan sebagai aplikasi web berbasis PHP dan MySQL. Sistem mampu:</p>
+  <ul class="bullet">
+    <li>Mengklasifikasikan tiga jenis gizi buruk (Kwashiorkor, Marasmik-Kwashiorkor, Marasmus) berdasarkan 28 gejala klinis</li>
+    <li>Menangani masalah zero-probability menggunakan teknik M-Estimate</li>
+    <li>Mendukung penggunaan simultan oleh banyak pengguna melalui isolasi sesi</li>
+    <li>Menyediakan antarmuka yang terpisah dan aman untuk administrator dan pasien</li>
+    <li>Menyimpan riwayat hasil diagnosa untuk keperluan monitoring</li>
+  </ul>
+  <p>Pengembangan lanjutan dapat dilakukan dengan memperluas basis pengetahuan gejala, menambahkan fitur rekomendasi diet, serta integrasi dengan sistem rekam medis.</p>
+
+  <!-- DAFTAR PUSTAKA -->
+  <h2 class="section">Daftar Pustaka</h2>
+  <ul class="ref-list">
+    <li>[1] Mitchell, T. M. (1997). <em>Machine Learning</em>. McGraw-Hill. New York.</li>
+    <li>[2] Russell, S., & Norvig, P. (2020). <em>Artificial Intelligence: A Modern Approach</em> (4th ed.). Pearson.</li>
+    <li>[3] Kementerian Kesehatan RI. (2011). <em>Pedoman Tatalaksana Gizi Buruk</em>. Direktorat Bina Gizi. Jakarta.</li>
+    <li>[4] Par'i, H. M. (2016). <em>Penilaian Status Gizi</em>. EGC. Jakarta.</li>
+    <li>[5] Duda, R. O., Hart, P. E., & Stork, D. G. (2001). <em>Pattern Classification</em> (2nd ed.). Wiley-Interscience.</li>
+    <li>[6] Han, J., Kamber, M., & Pei, J. (2012). <em>Data Mining: Concepts and Techniques</em> (3rd ed.). Morgan Kaufmann.</li>
+    <li>[7] Jackson, P. (1998). <em>Introduction to Expert Systems</em> (3rd ed.). Addison-Wesley.</li>
+  </ul>
+
+  <div class="page-num">— Sistem Pakar Gizi Anak | Metode Naive Bayes M-Estimate —</div>
+</div>
+</body>
+</html>
